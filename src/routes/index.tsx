@@ -87,7 +87,7 @@ function Card({ title, children, className = "" }: { title: string; children: Re
   );
 }
 
-function People({ list }: { list?: Party[] }) {
+function People({ list }: { list?: Party[] | undefined }) {
   if (!list?.length) return <p className="text-sm text-muted-foreground">None recorded</p>;
   return (
     <ul className="space-y-2">
