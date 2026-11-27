@@ -31,8 +31,11 @@ function Index() {
   const navigate = useNavigate({ from: "/" });
   const results = searchEntities(q);
   const others = searchNodes(q);
-  const node = graph.nodes.get(id);
-  const selected = entities.find((e) => e.id === id) ?? (node ? undefined : results[0]);
+  const term = q.trim().toLowerCase();
+  const nameHit = (n: string) => term && n.toLowerCase().includes(term);
+  const bestId = id || (results.find((e) => nameHit(e.name))?.id ?? others.find((n) => nameHit(n.name))?.id ?? results[0]?.id ?? others[0]?.id ?? "");
+  const node = graph.nodes.get(bestId);
+  const selected = entities.find((e) => e.id === bestId);
   const open = (nid: string) => navigate({ search: (p) => ({ ...p, id: nid }) });
 
   return (
@@ -65,7 +68,7 @@ function Index() {
             <button
               key={e.id}
               onClick={() => navigate({ search: (p) => ({ ...p, id: e.id }) })}
-              className={`w-full rounded-lg border p-3 text-left transition-colors ${selected?.id === e.id ? "border-brass bg-card shadow-sm" : "border-border bg-card/60 hover:bg-card"}`}
+              className={`w-full rounded-lg border p-3 text-left transition-colors ${bestId === e.id ? "border-brass bg-card shadow-sm" : "border-border bg-card/60 hover:bg-card"}`}
             >
               <div className="flex items-start justify-between gap-2">
                 <span className="font-medium text-foreground">{e.name}</span>
@@ -76,7 +79,7 @@ function Index() {
           ))}
           {others.length > 0 && <p className="pt-3 text-xs uppercase tracking-widest text-muted-foreground">People & other records</p>}
           {others.map((n) => (
-            <button key={n.id} onClick={() => open(n.id)} className={`w-full rounded-lg border p-3 text-left transition-colors ${id === n.id ? "border-brass bg-card shadow-sm" : "border-border bg-card/60 hover:bg-card"}`}>
+            <button key={n.id} onClick={() => open(n.id)} className={`w-full rounded-lg border p-3 text-left transition-colors ${bestId === n.id ? "border-brass bg-card shadow-sm" : "border-border bg-card/60 hover:bg-card"}`}>
               <span className="font-medium text-foreground">{n.name}</span>
               <p className="mt-1 text-xs text-muted-foreground">{n.kind} · {n.ref}</p>
             </button>
@@ -135,6 +138,31 @@ function Relationships({ id, open }: { id: string; open: (id: string) => void })
   );
 }
 
+function LinkedOverview({ id, open }: { id: string; open: (id: string) => void }) {
+  const linked = relationshipsFor(id).map((r) => entities.find((e) => e.id === r.other.id)).filter((e): e is Entity => !!e);
+  const uniq = [...new Map(linked.map((e) => [e.id, e])).values()];
+  if (!uniq.length) return null;
+  const actions = uniq.flatMap((e) => e.actions.map((a) => ({ ...a, on: e.name })));
+  const reviews = uniq.flatMap((e) => e.reviews.map((r) => ({ ...r, on: e.name }))).sort((a, b) => a.due.localeCompare(b.due));
+  return (
+    <div className="grid gap-4 md:grid-cols-3">
+      <Card title="Linked records">
+        <ul className="space-y-2 text-sm">
+          {uniq.map((e) => (
+            <li key={e.id}><button onClick={() => open(e.id)} className="flex w-full justify-between gap-2 text-left hover:text-brass"><span>{e.name}</span><span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${riskClass[e.risk]}`}>{e.risk}</span></button></li>
+          ))}
+        </ul>
+      </Card>
+      <Card title="Outstanding actions">
+        <ul className="space-y-2 text-sm">{actions.map((a) => <li key={a.on + a.title}>{a.title}<span className="block text-xs text-muted-foreground">{a.on} · due {fmt(a.due)}</span></li>)}</ul>
+      </Card>
+      <Card title="Upcoming reviews">
+        <ul className="space-y-2 text-sm">{reviews.map((r) => <li key={r.on + r.label}>{r.label}<span className="block text-xs text-brass">{r.on} · {fmt(r.due)}</span></li>)}</ul>
+      </Card>
+    </div>
+  );
+}
+
 function NodeSummary({ n, open }: { n: RecordNode; open: (id: string) => void }) {
   return (
     <article className="space-y-4">
@@ -143,6 +171,7 @@ function NodeSummary({ n, open }: { n: RecordNode; open: (id: string) => void })
         <h2 className="mt-2 font-display text-3xl text-foreground">{n.name}</h2>
         <p className="mt-1 text-sm text-muted-foreground">{n.ref} · {n.detail}</p>
       </div>
+      <LinkedOverview id={n.id} open={open} />
       <Relationships id={n.id} open={open} />
     </article>
   );
