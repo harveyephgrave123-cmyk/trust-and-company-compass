@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { zodValidator, fallback } from "@tanstack/zod-adapter";
 import { z } from "zod";
 import { graph, relationshipsFor, searchNodes, type RecordNode } from "@/lib/relationships";
@@ -45,6 +45,7 @@ function Index() {
           <div className="flex items-baseline gap-3">
             <span className="font-display text-2xl">Lighter</span>
             <span className="text-xs uppercase tracking-[0.2em] text-ink-foreground/60">Fiduciary</span>
+            <nav className="ml-auto flex gap-4 text-sm"><span className="text-brass">Search</span><Link to="/dashboard" className="text-ink-foreground/70 hover:text-brass">Dashboard</Link></nav>
           </div>
           <input
             autoFocus
