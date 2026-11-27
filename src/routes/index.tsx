@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { zodValidator, fallback } from "@tanstack/zod-adapter";
 import { z } from "zod";
+import { graph, relationshipsFor, searchNodes, type RecordNode } from "@/lib/relationships";
 import { searchEntities, entities, fmt, type Entity, type Party, type Risk } from "@/lib/entities";
 
 export const Route = createFileRoute("/")({
@@ -29,7 +30,10 @@ function Index() {
   const { q, id } = Route.useSearch();
   const navigate = useNavigate({ from: "/" });
   const results = searchEntities(q);
-  const selected = entities.find((e) => e.id === id) ?? results[0];
+  const others = searchNodes(q);
+  const node = graph.nodes.get(id);
+  const selected = entities.find((e) => e.id === id) ?? (node ? undefined : results[0]);
+  const open = (nid: string) => navigate({ search: (p) => ({ ...p, id: nid }) });
 
   return (
     <div className="min-h-screen bg-background">
@@ -70,9 +74,16 @@ function Index() {
               <p className="mt-1 text-xs text-muted-foreground">{e.type} · {e.ref} · {e.jurisdiction}</p>
             </button>
           ))}
-          {results.length === 0 && <p className="text-sm text-muted-foreground">No matching entities.</p>}
+          {others.length > 0 && <p className="pt-3 text-xs uppercase tracking-widest text-muted-foreground">People & other records</p>}
+          {others.map((n) => (
+            <button key={n.id} onClick={() => open(n.id)} className={`w-full rounded-lg border p-3 text-left transition-colors ${id === n.id ? "border-brass bg-card shadow-sm" : "border-border bg-card/60 hover:bg-card"}`}>
+              <span className="font-medium text-foreground">{n.name}</span>
+              <p className="mt-1 text-xs text-muted-foreground">{n.kind} · {n.ref}</p>
+            </button>
+          ))}
+          {results.length === 0 && others.length === 0 && <p className="text-sm text-muted-foreground">No matching entities.</p>}
         </aside>
-        {selected && results.length > 0 && <Summary e={selected} />}
+        {selected ? <Summary e={selected} open={open} /> : node ? <NodeSummary n={node} open={open} /> : null}
       </main>
     </div>
   );
@@ -101,7 +112,43 @@ function People({ list }: { list?: Party[] | undefined }) {
   );
 }
 
-function Summary({ e }: { e: Entity }) {
+function Relationships({ id, open }: { id: string; open: (id: string) => void }) {
+  const rels = relationshipsFor(id);
+  return (
+    <Card title={`Relationships (${rels.length})`}>
+      {rels.length === 0 ? <p className="text-sm text-muted-foreground">None recorded</p> : (
+        <ul className="divide-y divide-border">
+          {rels.map((r, i) => (
+            <li key={i}>
+              <button onClick={() => open(r.other.id)} className="flex w-full items-center justify-between gap-3 py-2 text-left text-sm hover:text-brass">
+                <span>
+                  <span className="font-medium">{r.other.name}</span>
+                  <span className="block text-xs text-muted-foreground">{r.outgoing ? r.role : `Has ${r.role.toLowerCase()} here`}{r.detail ? ` · ${r.detail}` : ""}</span>
+                </span>
+                <span className="shrink-0 rounded bg-brass/15 px-1.5 py-0.5 text-[10px] font-semibold text-brass">{r.other.kind}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+function NodeSummary({ n, open }: { n: RecordNode; open: (id: string) => void }) {
+  return (
+    <article className="space-y-4">
+      <div className="rounded-lg border border-border bg-card p-5">
+        <span className="rounded bg-brass/15 px-2 py-0.5 text-xs font-semibold text-brass">{n.kind}</span>
+        <h2 className="mt-2 font-display text-3xl text-foreground">{n.name}</h2>
+        <p className="mt-1 text-sm text-muted-foreground">{n.ref} · {n.detail}</p>
+      </div>
+      <Relationships id={n.id} open={open} />
+    </article>
+  );
+}
+
+function Summary({ e, open }: { e: Entity; open: (id: string) => void }) {
   const isCo = e.type === "Company";
   return (
     <article className="space-y-4">
@@ -159,6 +206,7 @@ function Summary({ e }: { e: Entity }) {
             ))}
           </ul>
         </Card>
+        <div className="md:col-span-2"><Relationships id={e.id} open={open} /></div>
         <Card title="Recent documents" className="md:col-span-2">
           <ul className="divide-y divide-border">
             {e.documents.map((d) => (
