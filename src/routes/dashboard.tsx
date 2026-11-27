@@ -49,6 +49,7 @@ function Dashboard() {
             <Link to="/" search={{ q: "", id: "" }} className="text-ink-foreground/70 hover:text-brass">Search</Link>
             <span className="text-brass">Dashboard</span>
             <Link to="/documents" search={{ q: "", cat: "", tag: "" }} className="text-ink-foreground/70 hover:text-brass">Documents</Link>
+            <Link to="/ledger" search={{ q: "", entity: "" }} className="text-ink-foreground/70 hover:text-brass">Ledger</Link>
           </nav>
           <span className="ml-auto text-xs text-ink-foreground/60">Today · {fmt(TODAY)}</span>
         </div>
