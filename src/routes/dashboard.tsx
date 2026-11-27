@@ -48,6 +48,7 @@ function Dashboard() {
           <nav className="flex gap-4 text-sm">
             <Link to="/" search={{ q: "", id: "" }} className="text-ink-foreground/70 hover:text-brass">Search</Link>
             <span className="text-brass">Dashboard</span>
+            <Link to="/documents" search={{ q: "", cat: "", tag: "" }} className="text-ink-foreground/70 hover:text-brass">Documents</Link>
           </nav>
           <span className="ml-auto text-xs text-ink-foreground/60">Today · {fmt(TODAY)}</span>
         </div>
