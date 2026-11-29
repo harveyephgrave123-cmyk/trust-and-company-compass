@@ -2,12 +2,14 @@ import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { zodValidator, fallback } from "@tanstack/zod-adapter";
 import { z } from "zod";
 import { graph, relationshipsFor, searchNodes, type RecordNode } from "@/lib/relationships";
+import { complianceFor, nextReview, frequencyLabel, type Check } from "@/lib/compliance";
 import { searchEntities, entities, fmt, type Entity, type Party, type Risk } from "@/lib/entities";
 
 export const Route = createFileRoute("/")({
   validateSearch: zodValidator(z.object({
     q: fallback(z.string(), "").default(""),
     id: fallback(z.string(), "").default(""),
+    tab: fallback(z.enum(["overview", "compliance"]), "overview").default("overview"),
   })),
   head: () => ({
     meta: [
@@ -27,7 +29,7 @@ const riskClass: Record<Risk, string> = {
 };
 
 function Index() {
-  const { q, id } = Route.useSearch();
+  const { q, id, tab } = Route.useSearch();
   const navigate = useNavigate({ from: "/" });
   const results = searchEntities(q);
   const others = searchNodes(q);
@@ -36,7 +38,8 @@ function Index() {
   const bestId = id || (results.find((e) => nameHit(e.name))?.id ?? others.find((n) => nameHit(n.name))?.id ?? results[0]?.id ?? others[0]?.id ?? "");
   const node = graph.nodes.get(bestId);
   const selected = entities.find((e) => e.id === bestId);
-  const open = (nid: string) => navigate({ search: (p) => ({ ...p, id: nid }) });
+  const open = (nid: string) => navigate({ search: (p) => ({ ...p, id: nid, tab: "overview" as const }) });
+  const setTab = (t: "overview" | "compliance") => navigate({ search: (p) => ({ ...p, tab: t }) });
 
   return (
     <div className="min-h-screen bg-background">
@@ -87,7 +90,16 @@ function Index() {
           ))}
           {results.length === 0 && others.length === 0 && <p className="text-sm text-muted-foreground">No matching entities.</p>}
         </aside>
-        {selected ? <Summary e={selected} open={open} /> : node ? <NodeSummary n={node} open={open} /> : null}
+        {node ? (
+          <div className="space-y-3">
+            <div role="tablist" className="flex gap-1 border-b border-border">
+              {(["overview", "compliance"] as const).map((t) => (
+                <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`-mb-px border-b-2 px-4 py-2 text-sm capitalize ${tab === t ? "border-brass text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}>{t}</button>
+              ))}
+            </div>
+            {tab === "compliance" ? <ComplianceTab id={node.id} name={node.name} kind={node.kind} /> : selected ? <Summary e={selected} open={open} onCompliance={() => setTab("compliance")} /> : <NodeSummary n={node} open={open} onCompliance={() => setTab("compliance")} />}
+          </div>
+        ) : null}
       </main>
     </div>
   );
@@ -164,7 +176,68 @@ function LinkedOverview({ id, open }: { id: string; open: (id: string) => void }
   );
 }
 
-function NodeSummary({ n, open }: { n: RecordNode; open: (id: string) => void }) {
+const checkClass: Record<Check, string> = {
+  Clear: "bg-risk-low/15 text-risk-low", Verified: "bg-risk-low/15 text-risk-low",
+  Pending: "bg-risk-med/15 text-risk-med", Outstanding: "bg-risk-high/15 text-risk-high", Match: "bg-risk-high/15 text-risk-high",
+};
+const TODAY = "2026-11-27";
+
+function ComplianceSummary({ id, onOpen }: { id: string; onOpen: () => void }) {
+  const c = complianceFor(id);
+  const next = nextReview(c);
+  return (
+    <section className="rounded-lg border border-border bg-card p-4">
+      <div className="mb-3 flex items-center justify-between">
+        <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Compliance profile</h3>
+        <button onClick={onOpen} className="text-xs text-brass hover:underline">Full compliance tab →</button>
+      </div>
+      <div className="grid gap-3 text-sm sm:grid-cols-3 lg:grid-cols-6">
+        <div><p className="text-xs text-muted-foreground">Risk</p><span className={`rounded px-1.5 py-0.5 text-xs font-semibold ${riskClass[c.riskRating]}`}>{c.riskRating} · {c.riskScore}</span></div>
+        <div><p className="text-xs text-muted-foreground">PEP</p><p>{c.pep}</p></div>
+        <div><p className="text-xs text-muted-foreground">Sanctions</p><span className={`rounded px-1.5 py-0.5 text-xs font-semibold ${checkClass[c.sanctions]}`}>{c.sanctions}</span></div>
+        <div><p className="text-xs text-muted-foreground">Source of wealth / funds</p><span className={`rounded px-1.5 py-0.5 text-xs font-semibold ${checkClass[c.sourceOfWealth]}`}>{c.sourceOfWealth}</span> <span className={`rounded px-1.5 py-0.5 text-xs font-semibold ${checkClass[c.sourceOfFunds]}`}>{c.sourceOfFunds}</span></div>
+        <div><p className="text-xs text-muted-foreground">Next review</p><p className={next < TODAY ? "font-medium text-risk-high" : "text-brass"}>{fmt(next)}{next < TODAY ? " · overdue" : ""}</p></div>
+        <div><p className="text-xs text-muted-foreground">Officer</p><p>{c.officer}</p></div>
+      </div>
+    </section>
+  );
+}
+
+function ComplianceTab({ id, name, kind }: { id: string; name: string; kind: string }) {
+  const c = complianceFor(id);
+  const next = nextReview(c);
+  const rows: [string, React.ReactNode][] = [
+    ["Risk rating", <span className={`rounded px-2 py-0.5 text-xs font-semibold ${riskClass[c.riskRating]}`}>{c.riskRating}</span>],
+    ["Risk score", <span className="flex items-center gap-3"><span className="font-medium">{c.riskScore} / 100</span><span className="h-1.5 w-32 rounded bg-muted"><span className="block h-full rounded bg-brass" style={{ width: `${c.riskScore}%` }} /></span></span>],
+    ["Client classification", c.classification],
+    ["PEP status", c.pep],
+    ["Sanctions status", <span className={`rounded px-2 py-0.5 text-xs font-semibold ${checkClass[c.sanctions]}`}>{c.sanctions}</span>],
+    ["Source of wealth status", <span className={`rounded px-2 py-0.5 text-xs font-semibold ${checkClass[c.sourceOfWealth]}`}>{c.sourceOfWealth}</span>],
+    ["Source of funds status", <span className={`rounded px-2 py-0.5 text-xs font-semibold ${checkClass[c.sourceOfFunds]}`}>{c.sourceOfFunds}</span>],
+    ["Last review date", fmt(c.lastReview)],
+    ["Next review date", <span className={next < TODAY ? "font-medium text-risk-high" : "text-brass"}>{fmt(next)}{next < TODAY ? " · overdue" : ""}</span>],
+    ["Compliance officer", c.officer],
+    ["Review frequency", frequencyLabel(c.frequencyMonths)],
+  ];
+  return (
+    <article className="space-y-4">
+      <div className="rounded-lg border border-border bg-card p-5">
+        <span className="rounded bg-brass/15 px-2 py-0.5 text-xs font-semibold text-brass">{kind}</span>
+        <h2 className="mt-2 font-display text-3xl text-foreground">{name}</h2>
+        <p className="mt-1 text-sm text-muted-foreground">Compliance profile</p>
+      </div>
+      <Card title="Compliance details">
+        <dl className="divide-y divide-border">
+          {rows.map(([k, v]) => (
+            <div key={k} className="flex items-center justify-between gap-4 py-2.5 text-sm"><dt className="text-muted-foreground">{k}</dt><dd className="text-right text-foreground">{v}</dd></div>
+          ))}
+        </dl>
+      </Card>
+    </article>
+  );
+}
+
+function NodeSummary({ n, open, onCompliance }: { n: RecordNode; open: (id: string) => void; onCompliance: () => void }) {
   return (
     <article className="space-y-4">
       <div className="rounded-lg border border-border bg-card p-5">
@@ -172,13 +245,14 @@ function NodeSummary({ n, open }: { n: RecordNode; open: (id: string) => void })
         <h2 className="mt-2 font-display text-3xl text-foreground">{n.name}</h2>
         <p className="mt-1 text-sm text-muted-foreground">{n.ref} · {n.detail}</p>
       </div>
+      <ComplianceSummary id={n.id} onOpen={onCompliance} />
       <LinkedOverview id={n.id} open={open} />
       <Relationships id={n.id} open={open} />
     </article>
   );
 }
 
-function Summary({ e, open }: { e: Entity; open: (id: string) => void }) {
+function Summary({ e, open, onCompliance }: { e: Entity; open: (id: string) => void; onCompliance: () => void }) {
   const isCo = e.type === "Company";
   return (
     <article className="space-y-4">
@@ -191,6 +265,8 @@ function Summary({ e, open }: { e: Entity; open: (id: string) => void }) {
         <h2 className="mt-2 font-display text-3xl text-foreground">{e.name}</h2>
         <p className="mt-1 text-sm text-muted-foreground">{e.ref} · {e.jurisdiction} · Administrator: {e.administrator}</p>
       </div>
+
+      <ComplianceSummary id={e.id} onOpen={onCompliance} />
 
       <div className="grid gap-4 md:grid-cols-3">
         {isCo ? (
