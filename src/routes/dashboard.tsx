@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { entities, fmt, type Risk } from "@/lib/entities";
+import { cddAlerts } from "@/lib/cdd";
 import { activity, boardMeetings, splitReviews } from "@/lib/dashboard";
 
 export const Route = createFileRoute("/dashboard")({
@@ -40,6 +41,8 @@ function Dashboard() {
   const { overdue, upcoming } = splitReviews(TODAY);
   const actions = entities.flatMap((e) => e.actions.map((a) => ({ ...a, id: e.id }))).sort((a, b) => a.due.localeCompare(b.due));
   const meetings = boardMeetings.filter((m) => m.date >= TODAY).sort((a, b) => a.date.localeCompare(b.date));
+  const alerts = cddAlerts(TODAY);
+  const tone: Record<string, string> = { Missing: "text-risk-high", Expired: "text-risk-high", Rejected: "text-risk-high", Expiring: "text-risk-med", "Pending review": "text-risk-med" };
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b border-border bg-ink text-ink-foreground">
@@ -49,12 +52,23 @@ function Dashboard() {
             <Link to="/" search={{ q: "", id: "" }} className="text-ink-foreground/70 hover:text-brass">Search</Link>
             <span className="text-brass">Dashboard</span>
             <Link to="/documents" search={{ q: "", cat: "", tag: "" }} className="text-ink-foreground/70 hover:text-brass">Documents</Link>
+            <Link to="/cdd" search={{ view: "all", q: "" }} className="text-ink-foreground/70 hover:text-brass">CDD</Link>
             <Link to="/ledger" search={{ q: "", entity: "" }} className="text-ink-foreground/70 hover:text-brass">Ledger</Link>
           </nav>
           <span className="ml-auto text-xs text-ink-foreground/60">Today · {fmt(TODAY)}</span>
         </div>
       </header>
       <main className="mx-auto grid max-w-7xl gap-5 px-5 py-5 md:grid-cols-2 xl:grid-cols-3">
+        <div className="md:col-span-2 xl:col-span-3">
+          <Panel title="Compliance alerts" count={alerts.length} tone="text-risk-high">
+            {alerts.map((a) => (
+              <li key={a.subject.id + a.type + a.kind} className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 py-2 text-sm">
+                <div className="min-w-0"><p>{a.type} — {a.subject.name}</p><Link to="/cdd" search={{ view: "all", q: a.subject.name }} className="text-xs text-muted-foreground hover:text-brass">{a.subject.kind} · open CDD</Link></div>
+                <span className={`text-xs font-semibold ${tone[a.kind]}`}>{a.kind}{a.date ? ` · ${fmt(a.date)}` : ""}</span>
+              </li>
+            ))}
+          </Panel>
+        </div>
         <Panel title="Overdue reviews" count={overdue.length} tone="text-risk-high">
           {overdue.map((r) => (
             <li key={r.entity.id + r.label} className="py-2 text-sm">

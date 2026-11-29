@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as CddRouteImport } from './routes/cdd'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as DocumentsRouteImport } from './routes/documents'
 import { Route as LedgerRouteImport } from './routes/ledger'
@@ -17,6 +18,11 @@ import { Route as LedgerRouteImport } from './routes/ledger'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CddRoute = CddRouteImport.update({
+  id: '/cdd',
+  path: '/cdd',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardRoute = DashboardRouteImport.update({
@@ -37,12 +43,14 @@ const LedgerRoute = LedgerRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/cdd': typeof CddRoute
   '/dashboard': typeof DashboardRoute
   '/documents': typeof DocumentsRoute
   '/ledger': typeof LedgerRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/cdd': typeof CddRoute
   '/dashboard': typeof DashboardRoute
   '/documents': typeof DocumentsRoute
   '/ledger': typeof LedgerRoute
@@ -50,20 +58,22 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/cdd': typeof CddRoute
   '/dashboard': typeof DashboardRoute
   '/documents': typeof DocumentsRoute
   '/ledger': typeof LedgerRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/dashboard' | '/documents' | '/ledger'
+  fullPaths: '/' | '/cdd' | '/dashboard' | '/documents' | '/ledger'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/dashboard' | '/documents' | '/ledger'
-  id: '__root__' | '/' | '/dashboard' | '/documents' | '/ledger'
+  to: '/' | '/cdd' | '/dashboard' | '/documents' | '/ledger'
+  id: '__root__' | '/' | '/cdd' | '/dashboard' | '/documents' | '/ledger'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  CddRoute: typeof CddRoute
   DashboardRoute: typeof DashboardRoute
   DocumentsRoute: typeof DocumentsRoute
   LedgerRoute: typeof LedgerRoute
@@ -76,6 +86,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cdd': {
+      id: '/cdd'
+      path: '/cdd'
+      fullPath: '/cdd'
+      preLoaderRoute: typeof CddRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dashboard': {
@@ -104,6 +121,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  CddRoute: CddRoute,
   DashboardRoute: DashboardRoute,
   DocumentsRoute: DocumentsRoute,
   LedgerRoute: LedgerRoute,

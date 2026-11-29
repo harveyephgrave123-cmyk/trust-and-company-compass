@@ -48,7 +48,7 @@ function Index() {
           <div className="flex items-baseline gap-3">
             <span className="font-display text-2xl">Lighter</span>
             <span className="text-xs uppercase tracking-[0.2em] text-ink-foreground/60">Fiduciary</span>
-            <nav className="ml-auto flex gap-4 text-sm"><span className="text-brass">Search</span><Link to="/dashboard" className="text-ink-foreground/70 hover:text-brass">Dashboard</Link><Link to="/documents" search={{ q: "", cat: "", tag: "" }} className="text-ink-foreground/70 hover:text-brass">Documents</Link><Link to="/ledger" search={{ q: "", entity: "" }} className="text-ink-foreground/70 hover:text-brass">Ledger</Link></nav>
+            <nav className="ml-auto flex gap-4 text-sm"><span className="text-brass">Search</span><Link to="/dashboard" className="text-ink-foreground/70 hover:text-brass">Dashboard</Link><Link to="/documents" search={{ q: "", cat: "", tag: "" }} className="text-ink-foreground/70 hover:text-brass">Documents</Link><Link to="/cdd" search={{ view: "all", q: "" }} className="text-ink-foreground/70 hover:text-brass">CDD</Link><Link to="/ledger" search={{ q: "", entity: "" }} className="text-ink-foreground/70 hover:text-brass">Ledger</Link></nav>
           </div>
           <input
             autoFocus

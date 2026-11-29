@@ -39,7 +39,7 @@ function Hub() {
               <Link to="/" search={{ q: "", id: "" }} className="text-ink-foreground/70 hover:text-brass">Search</Link>
               <Link to="/dashboard" className="text-ink-foreground/70 hover:text-brass">Dashboard</Link>
               <span className="text-brass">Documents</span>
-            <Link to="/ledger" search={{ q: "", entity: "" }} className="text-ink-foreground/70 hover:text-brass">Ledger</Link>
+            <Link to="/cdd" search={{ view: "all", q: "" }} className="text-ink-foreground/70 hover:text-brass">CDD</Link><Link to="/ledger" search={{ q: "", entity: "" }} className="text-ink-foreground/70 hover:text-brass">Ledger</Link>
             </nav>
           </div>
           <input
