@@ -94,17 +94,15 @@ function Landing({ q, onQuery, onClear }: SearchProps) {
     <div className="flex min-h-screen flex-col bg-background">
       <main className="flex flex-1 flex-col items-center justify-center px-5">
         <h1 className="font-display text-5xl tracking-tight text-foreground sm:text-6xl">Lighter</h1>
-        <SearchField value={q} onChange={onQuery} onClear={onClear} tone="light" className="mt-9 w-full max-w-xl" />
-        <p className="mt-6 font-display text-lg italic text-muted-foreground">Making work lighter</p>
-      </main>
-      <footer className="px-5 pb-7">
-        <nav className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-xs text-muted-foreground">
+        <nav className="mt-3 flex flex-wrap justify-center gap-x-6 gap-y-2 text-xs text-muted-foreground">
           <Link to="/dashboard" className="transition-colors hover:text-foreground">Dashboard</Link>
           <Link to="/documents" search={{ q: "", cat: "", tag: "" }} className="transition-colors hover:text-foreground">Documents</Link>
           <Link to="/cdd" search={{ view: "all", q: "" }} className="transition-colors hover:text-foreground">CDD</Link>
           <Link to="/ledger" search={{ q: "", entity: "" }} className="transition-colors hover:text-foreground">Ledger</Link>
         </nav>
-      </footer>
+        <SearchField value={q} onChange={onQuery} onClear={onClear} tone="light" className="mt-9 w-full max-w-xl" />
+        <p className="mt-6 font-display text-lg italic text-muted-foreground">Making work lighter</p>
+      </main>
     </div>
   );
 }
