@@ -1,0 +1,47 @@
+import { QueryClient } from "@tanstack/react-query";
+import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+
+import { routeTree } from "@/routeTree.gen";
+
+async function renderAt(path: string) {
+  const router = createRouter({
+    routeTree,
+    context: { queryClient: new QueryClient() },
+    history: createMemoryHistory({ initialEntries: [path] }),
+  });
+  await router.load();
+  return render(<RouterProvider router={router} />);
+}
+
+const searchBox = () => screen.getByPlaceholderText(/Search trusts, companies/);
+
+describe("Search landing page", () => {
+  it("shows only the logo, the search bar and the tagline before a search", async () => {
+    await renderAt("/");
+
+    await waitFor(() => expect(screen.getByText("Lighter")).toBeInTheDocument());
+    expect(screen.getByText("Making work lighter")).toBeInTheDocument();
+    expect(searchBox()).toBeInTheDocument();
+
+    // nothing is revealed until the user starts typing
+    expect(screen.queryByText(/\d+ results/)).not.toBeInTheDocument();
+    expect(screen.queryByText("The Ashworth Family Trust")).not.toBeInTheDocument();
+    expect(screen.queryByText(/^\d+ trusts$/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/^\d+ companies$/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/^\d+ open actions$/)).not.toBeInTheDocument();
+  });
+
+  it("shows matching records once the user types", async () => {
+    await renderAt("/");
+    await waitFor(() => expect(searchBox()).toBeInTheDocument());
+
+    fireEvent.change(searchBox(), { target: { value: "ashworth" } });
+
+    await waitFor(() =>
+      expect(screen.getAllByText("The Ashworth Family Trust").length).toBeGreaterThan(0),
+    );
+    expect(screen.getAllByText(/results/).length).toBeGreaterThan(0);
+  });
+});

@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { zodValidator, fallback } from "@tanstack/zod-adapter";
 import { z } from "zod";
+import { useEffect, useRef } from "react";
 import { graph, relationshipsFor, searchNodes, type RecordNode } from "@/lib/relationships";
 import { complianceFor, nextReview, frequencyLabel, type Check } from "@/lib/compliance";
 import { searchEntities, entities, fmt, type Entity, type Party, type Risk } from "@/lib/entities";
@@ -13,10 +14,10 @@ export const Route = createFileRoute("/")({
   })),
   head: () => ({
     meta: [
-      { title: "Lighter — Fiduciary search" },
-      { name: "description", content: "Find any trust or company and see its full summary in one click." },
-      { property: "og:title", content: "Lighter — Fiduciary search" },
-      { property: "og:description", content: "Universal search for trusts and companies with complete entity summaries." },
+      { title: "Lighter — Making work lighter" },
+      { name: "description", content: "One search for trusts, companies and people, with the full record in a single view." },
+      { property: "og:title", content: "Lighter — Making work lighter" },
+      { property: "og:description", content: "One search for trusts, companies and people, with the full record in a single view." },
     ],
   }),
   component: Index,
@@ -28,8 +29,87 @@ const riskClass: Record<Risk, string> = {
   High: "bg-risk-high/15 text-risk-high",
 };
 
+const checkClass: Record<Check, string> = {
+  Clear: "bg-risk-low/15 text-risk-low", Verified: "bg-risk-low/15 text-risk-low",
+  Pending: "bg-risk-med/15 text-risk-med", Outstanding: "bg-risk-high/15 text-risk-high", Match: "bg-risk-high/15 text-risk-high",
+};
+const TODAY = "2026-11-27";
+
+type Search = { q: string; id: string; tab: "overview" | "compliance" };
+type SearchProps = { q: string; onQuery: (v: string) => void; onClear: () => void };
+
 function Index() {
-  const { q, id, tab } = Route.useSearch();
+  const { q, id, tab } = Route.useSearch() as Search;
+  const navigate = useNavigate({ from: "/" });
+
+  const onQuery = (value: string) =>
+    navigate({ search: (p) => ({ ...p, q: value, id: "" }), replace: true });
+  const onClear = () =>
+    navigate({ search: () => ({ q: "", id: "", tab: "overview" as const }), replace: true });
+
+  if (!q.trim()) return <Landing q={q} onQuery={onQuery} onClear={onClear} />;
+  return <Results q={q} id={id} tab={tab} onQuery={onQuery} onClear={onClear} />;
+}
+
+function SearchField({ value, onChange, onClear, tone, className = "" }: {
+  value: string; onChange: (v: string) => void; onClear: () => void;
+  tone: "light" | "dark"; className?: string;
+}) {
+  const ref = useRef<HTMLInputElement>(null);
+  // The field is re-mounted when the page switches between the landing and the
+  // results layout, so re-take focus and put the caret back at the end of the text.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.focus();
+    const end = el.value.length;
+    el.setSelectionRange(end, end);
+  }, []);
+
+  const toneClass = tone === "dark"
+    ? "border-ink-foreground/15 bg-ink-foreground/10 text-ink-foreground placeholder:text-ink-foreground/50"
+    : "border-border bg-card text-foreground placeholder:text-muted-foreground shadow-sm";
+
+  return (
+    <div className={`relative ${className}`}>
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth={1.6} aria-hidden
+        className={`pointer-events-none absolute left-5 top-1/2 h-4 w-4 -translate-y-1/2 ${tone === "dark" ? "text-ink-foreground/50" : "text-muted-foreground"}`}>
+        <circle cx="9" cy="9" r="5.5" />
+        <path d="m13.5 13.5 3.5 3.5" strokeLinecap="round" />
+      </svg>
+      <input
+        ref={ref}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={(e) => { if (e.key === "Escape") onClear(); }}
+        placeholder="Search trusts, companies, people, references…"
+        className={`w-full rounded-full border py-3.5 pl-12 pr-5 text-base outline-none transition focus:border-brass ${toneClass}`}
+      />
+    </div>
+  );
+}
+
+function Landing({ q, onQuery, onClear }: SearchProps) {
+  return (
+    <div className="flex min-h-screen flex-col bg-background">
+      <main className="flex flex-1 flex-col items-center justify-center px-5">
+        <h1 className="font-display text-5xl tracking-tight text-foreground sm:text-6xl">Lighter</h1>
+        <SearchField value={q} onChange={onQuery} onClear={onClear} tone="light" className="mt-9 w-full max-w-xl" />
+        <p className="mt-6 font-display text-lg italic text-muted-foreground">Making work lighter</p>
+      </main>
+      <footer className="px-5 pb-7">
+        <nav className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-xs text-muted-foreground">
+          <Link to="/dashboard" className="transition-colors hover:text-foreground">Dashboard</Link>
+          <Link to="/documents" search={{ q: "", cat: "", tag: "" }} className="transition-colors hover:text-foreground">Documents</Link>
+          <Link to="/cdd" search={{ view: "all", q: "" }} className="transition-colors hover:text-foreground">CDD</Link>
+          <Link to="/ledger" search={{ q: "", entity: "" }} className="transition-colors hover:text-foreground">Ledger</Link>
+        </nav>
+      </footer>
+    </div>
+  );
+}
+
+function Results({ q, id, tab, onQuery, onClear }: SearchProps & { id: string; tab: "overview" | "compliance" }) {
   const navigate = useNavigate({ from: "/" });
   const results = searchEntities(q);
   const others = searchNodes(q);
@@ -46,22 +126,11 @@ function Index() {
       <header className="border-b border-border bg-ink text-ink-foreground">
         <div className="mx-auto max-w-7xl px-5 py-5">
           <div className="flex items-baseline gap-3">
-            <span className="font-display text-2xl">Lighter</span>
+            <button onClick={onClear} className="font-display text-2xl hover:text-brass">Lighter</button>
             <span className="text-xs uppercase tracking-[0.2em] text-ink-foreground/60">Fiduciary</span>
-            <nav className="ml-auto flex gap-4 text-sm"><span className="text-brass">Search</span><Link to="/dashboard" className="text-ink-foreground/70 hover:text-brass">Dashboard</Link><Link to="/documents" search={{ q: "", cat: "", tag: "" }} className="text-ink-foreground/70 hover:text-brass">Documents</Link><Link to="/cdd" search={{ view: "all", q: "" }} className="text-ink-foreground/70 hover:text-brass">CDD</Link><Link to="/ledger" search={{ q: "", entity: "" }} className="text-ink-foreground/70 hover:text-brass">Ledger</Link></nav>
+            <nav className="ml-auto flex gap-4 text-sm"><Link to="/" search={{ q: "", id: "", tab: "overview" as const }} className="text-ink-foreground/70 hover:text-brass">Search</Link><Link to="/dashboard" className="text-ink-foreground/70 hover:text-brass">Dashboard</Link><Link to="/documents" search={{ q: "", cat: "", tag: "" }} className="text-ink-foreground/70 hover:text-brass">Documents</Link><Link to="/cdd" search={{ view: "all", q: "" }} className="text-ink-foreground/70 hover:text-brass">CDD</Link><Link to="/ledger" search={{ q: "", entity: "" }} className="text-ink-foreground/70 hover:text-brass">Ledger</Link></nav>
           </div>
-          <input
-            autoFocus
-            value={q}
-            onChange={(e) => navigate({ search: (p) => ({ ...p, q: e.target.value, id: "" }), replace: true })}
-            placeholder="Search trusts, companies, people, references…"
-            className="mt-4 w-full rounded-lg border border-ink-foreground/15 bg-ink-foreground/10 px-4 py-3 text-base text-ink-foreground placeholder:text-ink-foreground/50 outline-none focus:border-brass"
-          />
-          <div className="mt-3 flex gap-4 text-xs text-ink-foreground/70">
-            <span>{entities.filter((e) => e.type === "Trust").length} trusts</span>
-            <span>{entities.filter((e) => e.type === "Company").length} companies</span>
-            <span>{entities.reduce((n, e) => n + e.actions.length, 0)} open actions</span>
-          </div>
+          <SearchField value={q} onChange={onQuery} onClear={onClear} tone="dark" className="mt-4" />
         </div>
       </header>
 
@@ -175,12 +244,6 @@ function LinkedOverview({ id, open }: { id: string; open: (id: string) => void }
     </div>
   );
 }
-
-const checkClass: Record<Check, string> = {
-  Clear: "bg-risk-low/15 text-risk-low", Verified: "bg-risk-low/15 text-risk-low",
-  Pending: "bg-risk-med/15 text-risk-med", Outstanding: "bg-risk-high/15 text-risk-high", Match: "bg-risk-high/15 text-risk-high",
-};
-const TODAY = "2026-11-27";
 
 function ComplianceSummary({ id, onOpen }: { id: string; onOpen: () => void }) {
   const c = complianceFor(id);
