@@ -1,10 +1,13 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { zodValidator, fallback } from "@tanstack/zod-adapter";
 import { z } from "zod";
-import { useEffect, useRef } from "react";
-import { graph, relationshipsFor, searchNodes, type RecordNode } from "@/lib/relationships";
+import { useEffect, useRef, useState } from "react";
+import { ChevronDown } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { searchRecords } from "@/lib/search";
+import { relationshipsFor, type RecordNode } from "@/lib/relationships";
 import { complianceFor, nextReview, frequencyLabel, type Check } from "@/lib/compliance";
-import { searchEntities, entities, fmt, type Entity, type Party, type Risk } from "@/lib/entities";
+import { entities, fmt, type Entity, type Party, type Risk } from "@/lib/entities";
 
 export const Route = createFileRoute("/")({
   validateSearch: zodValidator(z.object({
@@ -18,6 +21,8 @@ export const Route = createFileRoute("/")({
       { name: "description", content: "One search for trusts, companies and people, with the full record in a single view." },
       { property: "og:title", content: "Lighter — Making work lighter" },
       { property: "og:description", content: "One search for trusts, companies and people, with the full record in a single view." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: Index,
@@ -109,56 +114,50 @@ function Landing({ q, onQuery, onClear }: SearchProps) {
 
 function Results({ q, id, tab, onQuery, onClear }: SearchProps & { id: string; tab: "overview" | "compliance" }) {
   const navigate = useNavigate({ from: "/" });
-  const results = searchEntities(q);
-  const others = searchNodes(q);
-  const term = q.trim().toLowerCase();
-  const nameHit = (n: string) => term && n.toLowerCase().includes(term);
-  const bestId = id || (results.find((e) => nameHit(e.name))?.id ?? others.find((n) => nameHit(n.name))?.id ?? results[0]?.id ?? others[0]?.id ?? "");
-  const node = graph.nodes.get(bestId);
+  const results = searchRecords(q);
+  const node = results.find((record) => record.id === id) ?? results[0];
+  const bestId = node?.id ?? "";
   const selected = entities.find((e) => e.id === bestId);
-  const open = (nid: string) => navigate({ search: (p) => ({ ...p, id: nid, tab: "overview" as const }) });
+  const open = (nid: string) => {
+    const record = relationshipsFor(bestId).find((relationship) => relationship.other.id === nid)?.other
+      ?? results.find((record) => record.id === nid);
+    if (!record) return;
+    return navigate({ search: { q: record.name, id: nid, tab: "overview" } });
+  };
   const setTab = (t: "overview" | "compliance") => navigate({ search: (p) => ({ ...p, tab: t }) });
 
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b border-border bg-ink text-ink-foreground">
         <div className="mx-auto max-w-7xl px-5 py-5">
-          <div className="flex items-baseline gap-3">
+          <div className="flex flex-wrap items-baseline gap-3">
             <button onClick={onClear} className="font-display text-2xl hover:text-brass">Lighter</button>
             <span className="text-xs uppercase tracking-[0.2em] text-ink-foreground/60">Fiduciary</span>
-            <nav className="ml-auto flex gap-4 text-sm"><Link to="/" search={{ q: "", id: "", tab: "overview" as const }} className="text-ink-foreground/70 hover:text-brass">Search</Link><Link to="/dashboard" className="text-ink-foreground/70 hover:text-brass">Dashboard</Link><Link to="/documents" search={{ q: "", cat: "", tag: "" }} className="text-ink-foreground/70 hover:text-brass">Documents</Link><Link to="/cdd" search={{ view: "all", q: "" }} className="text-ink-foreground/70 hover:text-brass">CDD</Link><Link to="/ledger" search={{ q: "", entity: "" }} className="text-ink-foreground/70 hover:text-brass">Ledger</Link></nav>
+            <nav className="ml-auto flex flex-wrap gap-x-4 gap-y-2 text-sm"><Link to="/" search={{ q: "", id: "", tab: "overview" as const }} className="text-ink-foreground/70 hover:text-brass">Search</Link><Link to="/dashboard" className="text-ink-foreground/70 hover:text-brass">Dashboard</Link><Link to="/documents" search={{ q: "", cat: "", tag: "" }} className="text-ink-foreground/70 hover:text-brass">Documents</Link><Link to="/cdd" search={{ view: "all", q: "" }} className="text-ink-foreground/70 hover:text-brass">CDD</Link><Link to="/ledger" search={{ q: "", entity: "" }} className="text-ink-foreground/70 hover:text-brass">Ledger</Link></nav>
           </div>
           <SearchField value={q} onChange={onQuery} onClear={onClear} tone="dark" className="mt-4" />
         </div>
       </header>
 
-      <main className="mx-auto grid max-w-7xl gap-5 px-5 py-5 lg:grid-cols-[320px_1fr]">
-        <aside className="space-y-2">
+      <main className={`mx-auto grid max-w-7xl gap-5 px-5 py-5 ${results.length > 1 ? "lg:grid-cols-[320px_1fr]" : ""}`}>
+        {results.length > 1 && <aside className="space-y-2">
           <p className="text-xs uppercase tracking-widest text-muted-foreground">{results.length} results</p>
           {results.map((e) => (
             <button
               key={e.id}
-              onClick={() => navigate({ search: (p) => ({ ...p, id: e.id }) })}
+              onClick={() => navigate({ search: (p) => ({ ...p, id: e.id, tab: "overview" }) })}
               className={`w-full rounded-lg border p-3 text-left transition-colors ${bestId === e.id ? "border-brass bg-card shadow-sm" : "border-border bg-card/60 hover:bg-card"}`}
             >
               <div className="flex items-start justify-between gap-2">
                 <span className="font-medium text-foreground">{e.name}</span>
-                <span className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold ${riskClass[e.risk]}`}>{e.risk}</span>
               </div>
-              <p className="mt-1 text-xs text-muted-foreground">{e.type} · {e.ref} · {e.jurisdiction}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{e.kind} · {e.ref}</p>
             </button>
           ))}
-          {others.length > 0 && <p className="pt-3 text-xs uppercase tracking-widest text-muted-foreground">People & other records</p>}
-          {others.map((n) => (
-            <button key={n.id} onClick={() => open(n.id)} className={`w-full rounded-lg border p-3 text-left transition-colors ${bestId === n.id ? "border-brass bg-card shadow-sm" : "border-border bg-card/60 hover:bg-card"}`}>
-              <span className="font-medium text-foreground">{n.name}</span>
-              <p className="mt-1 text-xs text-muted-foreground">{n.kind} · {n.ref}</p>
-            </button>
-          ))}
-          {results.length === 0 && others.length === 0 && <p className="text-sm text-muted-foreground">No matching entities.</p>}
-        </aside>
+        </aside>}
+        {results.length === 0 && <p className="text-sm text-muted-foreground">No matching records.</p>}
         {node ? (
-          <div className="space-y-3">
+          <div key={`${node.id}:${q}`} className="space-y-3">
             <div role="tablist" className="flex gap-1 border-b border-border">
               {(["overview", "compliance"] as const).map((t) => (
                 <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`-mb-px border-b-2 px-4 py-2 text-sm capitalize ${tab === t ? "border-brass text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}>{t}</button>
@@ -215,6 +214,24 @@ function Relationships({ id, open }: { id: string; open: (id: string) => void })
         </ul>
       )}
     </Card>
+  );
+}
+
+function RelatedRecords({ id, open, children }: { id: string; open: (id: string) => void; children?: React.ReactNode }) {
+  const [expanded, setExpanded] = useState(false);
+  return (
+    <section className="border-y border-border py-2">
+      <Button variant="ghost" onClick={() => setExpanded((value) => !value)} aria-expanded={expanded}
+        aria-controls={`related-${id}`} className="w-full justify-between text-foreground">
+        Related Records
+        <ChevronDown aria-hidden className={`transition-transform ${expanded ? "rotate-180" : ""}`} />
+      </Button>
+      {expanded && <div id={`related-${id}`} className="space-y-4 pt-3 pb-2">
+        {children}
+        <Relationships id={id} open={open} />
+        <LinkedOverview id={id} open={open} />
+      </div>}
+    </section>
   );
 }
 
@@ -307,8 +324,7 @@ function NodeSummary({ n, open, onCompliance }: { n: RecordNode; open: (id: stri
         <p className="mt-1 text-sm text-muted-foreground">{n.ref} · {n.detail}</p>
       </div>
       <ComplianceSummary id={n.id} onOpen={onCompliance} />
-      <LinkedOverview id={n.id} open={open} />
-      <Relationships id={n.id} open={open} />
+      <RelatedRecords id={n.id} open={open} />
     </article>
   );
 }
@@ -329,6 +345,7 @@ function Summary({ e, open, onCompliance }: { e: Entity; open: (id: string) => v
 
       <ComplianceSummary id={e.id} onOpen={onCompliance} />
 
+      <RelatedRecords id={e.id} open={open}>
       <div className="grid gap-4 md:grid-cols-3">
         {isCo ? (
           <>
@@ -344,6 +361,8 @@ function Summary({ e, open, onCompliance }: { e: Entity; open: (id: string) => v
           </>
         )}
       </div>
+
+      </RelatedRecords>
 
       <div className="grid gap-4 md:grid-cols-2">
         <Card title="Outstanding actions" className="md:col-span-2">
@@ -373,7 +392,6 @@ function Summary({ e, open, onCompliance }: { e: Entity; open: (id: string) => v
             ))}
           </ul>
         </Card>
-        <div className="md:col-span-2"><Relationships id={e.id} open={open} /></div>
         <Card title="Recent documents" className="md:col-span-2">
           <ul className="divide-y divide-border">
             {e.documents.map((d) => (

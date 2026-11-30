@@ -44,4 +44,15 @@ describe("Search landing page", () => {
     );
     expect(screen.getAllByText(/results/).length).toBeGreaterThan(0);
   });
+
+  it("reveals connected records only when the user expands them", async () => {
+    await renderAt("/?q=Margaret%20Ashworth");
+    const related = await screen.findByRole("button", { name: "Related Records" });
+    expect(screen.queryByText("Sarnia Holdings Limited")).not.toBeInTheDocument();
+    expect(screen.queryByText("The Ashworth Family Trust")).not.toBeInTheDocument();
+    fireEvent.click(related);
+    await waitFor(() => expect(screen.getAllByText("Sarnia Holdings Limited").length).toBeGreaterThan(0));
+    fireEvent.click(related);
+    expect(screen.queryByText("Sarnia Holdings Limited")).not.toBeInTheDocument();
+  });
 });

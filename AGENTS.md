@@ -8,3 +8,5 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Global search uses the shared identity-only matcher in `src/lib/search.ts`; relationship data is revealed separately to avoid returning connected records as search hits.
