@@ -1,5 +1,7 @@
 import { entities } from "./entities";
 import { documents } from "./documents";
+import { graph, type NodeKind } from "./relationships";
+import { fmt } from "./entities";
 
 export type EntryType = "Receipt" | "Payment" | "Fee" | "Distribution" | "Transfer";
 export const entryTypes: EntryType[] = ["Receipt", "Payment", "Fee", "Distribution", "Transfer"];
@@ -18,7 +20,14 @@ export const seedEntries: LedgerEntry[] = [
   { id: "l8", entityId: "t-lemarchant", date: "2026-05-01", description: "Grant to Island Hospice", type: "Distribution", amount: -15000, currency: "GBP", docId: "t-lemarchant-1" },
 ];
 
-export const ledgerEntities = entities.filter((e) => e.type === "Trust" || e.type === "Company");
+export const ledgerKinds: NodeKind[] = ["Trust", "Company", "Foundation", "Partnership"];
+export const ledgerEntities = [...graph.nodes.values()].filter((record) => ledgerKinds.includes(record.kind));
+
+/** Never show entries without a valid, explicit entity selection. */
+export function entriesForEntity(list: LedgerEntry[], entityId: string) {
+  if (!ledgerEntities.some((record) => record.id === entityId)) return [];
+  return list.filter((entry) => entry.entityId === entityId);
+}
 
 /** Running balance per entity + currency, in date order. */
 export function withBalances(list: LedgerEntry[]) {
@@ -35,7 +44,7 @@ export function withBalances(list: LedgerEntry[]) {
 export function searchLedger<T extends LedgerEntry>(list: T[], q: string) {
   const s = q.trim().toLowerCase();
   if (!s) return list;
-  return list.filter((e) => [e.description, e.type, e.currency, e.date, String(e.amount),
+  return list.filter((e) => [e.description, e.type, e.currency, e.date, fmt(e.date), e.date.split("-").reverse().join("/"), String(e.amount), String(Math.abs(e.amount)), money(e.amount, e.currency),
     entities.find((x) => x.id === e.entityId)?.name ?? "", documents.find((d) => d.id === e.docId)?.name ?? ""]
     .some((v) => v.toLowerCase().includes(s)));
 }

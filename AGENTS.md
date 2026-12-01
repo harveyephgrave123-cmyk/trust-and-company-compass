@@ -11,3 +11,4 @@
 
 - Global search uses the shared identity-only matcher in `src/lib/search.ts`; relationship data is revealed separately to avoid returning connected records as search hits.
 - Trust overviews use a dedicated presentation within the search page; secondary details expand in place to keep company and individual summaries unchanged.
+- Ledger views scope entries through `entriesForEntity` before balances or search; selectable records come from the relationship graph so all supported entity kinds share one identity source.
