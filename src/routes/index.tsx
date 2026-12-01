@@ -329,7 +329,105 @@ function NodeSummary({ n, open, onCompliance }: { n: RecordNode; open: (id: stri
   );
 }
 
+function TrustDisclosure({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
+  const [expanded, setExpanded] = useState(false);
+  return (
+    <section className="border-b border-border py-1">
+      <Button variant="ghost" onClick={() => setExpanded((value) => !value)} aria-expanded={expanded}
+        aria-controls={id} className="w-full justify-between text-foreground">
+        {title}
+        <ChevronDown aria-hidden className={`transition-transform motion-reduce:transition-none ${expanded ? "rotate-180" : ""}`} />
+      </Button>
+      {expanded && <div id={id} className="px-3 pt-3 pb-5">{children}</div>}
+    </section>
+  );
+}
+
+function TrustSummary({ e, open, onCompliance }: { e: Entity; open: (id: string) => void; onCompliance: () => void }) {
+  const review = nextReview(complianceFor(e.id));
+  const parties: { title: string; list: Party[] }[] = [
+    { title: "Settlor", list: e.settlor ? [e.settlor] : [] },
+    { title: "Beneficiaries", list: e.beneficiaries ?? [] },
+    { title: "Trustees", list: e.trustees ?? [] },
+  ];
+  const relationships = relationshipsFor(e.id);
+  return (
+    <article className="mx-auto w-full max-w-4xl text-foreground">
+      <header className="border-b border-border pt-3 pb-6">
+        <h2 className="break-words font-display text-3xl sm:text-4xl">{e.name}</h2>
+        <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
+          <div><dt className="mb-1.5 text-xs text-muted-foreground">Risk Rating</dt><dd><span className={`rounded px-2 py-1 text-sm font-medium ${riskClass[e.risk]}`}>{e.risk}</span></dd></div>
+          <div><dt className="mb-1.5 text-xs text-muted-foreground">Status</dt><dd className="text-sm font-medium">{e.status}</dd></div>
+          <div><dt className="mb-1.5 text-xs text-muted-foreground">Next Review Date</dt><dd className="text-sm font-medium">{fmt(review)}</dd></div>
+        </dl>
+      </header>
+
+      <div className="grid gap-6 border-b border-border py-6 sm:grid-cols-3">
+        {parties.map(({ title, list }) => (
+          <section key={title} className="min-w-0">
+            <h3 className="mb-3 text-sm font-semibold">{title}</h3>
+            {list.length ? <ul className="space-y-2">
+              {list.map((party) => {
+                const record = relationships.find((relationship) => relationship.other.name === party.name)?.other;
+                return <li key={party.name + party.role} className="break-words text-sm">
+                  {record ? <Button variant="link" onClick={() => open(record.id)} className="h-auto max-w-full justify-start whitespace-normal p-0 text-left font-normal text-foreground decoration-brass">{party.name}</Button> : party.name}
+                </li>;
+              })}
+            </ul> : <p className="text-sm text-muted-foreground">None recorded</p>}
+          </section>
+        ))}
+      </div>
+
+      <section className="border-b border-border py-5">
+        <h3 className="mb-2 text-sm font-semibold">Outstanding Actions</h3>
+        {e.actions.length ? <ul className="divide-y divide-border">
+          {e.actions.map((action) => <li key={action.title} className="flex flex-wrap items-baseline justify-between gap-x-5 gap-y-1 py-3 text-sm">
+            <span className="min-w-0 flex-1 basis-64 break-words">{action.title}</span>
+            <span className="text-xs text-muted-foreground">Due {fmt(action.due)}</span>
+          </li>)}
+        </ul> : <p className="py-2 text-sm text-muted-foreground">No outstanding actions</p>}
+      </section>
+
+      <section className="border-b border-border py-5">
+        <h3 className="mb-2 text-sm font-semibold">Key Documents</h3>
+        {e.documents.length ? <ul className="divide-y divide-border">
+          {e.documents.map((document) => <li key={document.name} className="py-3 text-sm">{document.name}</li>)}
+        </ul> : <p className="py-2 text-sm text-muted-foreground">No documents recorded</p>}
+      </section>
+
+      <div className="pt-3">
+        <TrustDisclosure id={`trust-details-${e.id}`} title="Trust details">
+          <dl className="grid gap-4 text-sm sm:grid-cols-3">
+            <div><dt className="text-xs text-muted-foreground">Reference</dt><dd>{e.ref}</dd></div>
+            <div><dt className="text-xs text-muted-foreground">Jurisdiction</dt><dd>{e.jurisdiction}</dd></div>
+            <div><dt className="text-xs text-muted-foreground">Administrator</dt><dd>{e.administrator}</dd></div>
+          </dl>
+          <div className="mt-5 grid gap-5 sm:grid-cols-3">
+            {parties.map(({ title, list }) => <section key={title}><h4 className="mb-2 text-sm font-semibold">{title}</h4><People list={list} /></section>)}
+          </div>
+        </TrustDisclosure>
+        <TrustDisclosure id={`trust-dates-${e.id}`} title="Key dates & reviews">
+          <dl className="space-y-3 text-sm">
+            {[...e.keyDates, ...e.reviews.map((item) => ({ label: item.label, date: item.due }))].map((item) => <div key={item.label} className="flex flex-wrap justify-between gap-2"><dt className="text-muted-foreground">{item.label}</dt><dd>{fmt(item.date)}</dd></div>)}
+          </dl>
+        </TrustDisclosure>
+        <TrustDisclosure id={`trust-compliance-${e.id}`} title="Compliance details">
+          <ComplianceSummary id={e.id} onOpen={onCompliance} />
+        </TrustDisclosure>
+        <TrustDisclosure id={`trust-action-details-${e.id}`} title="Action details">
+          <ul className="space-y-4 text-sm">{e.actions.map((action) => <li key={action.title}><p>{action.title}</p><p className="mt-1 text-xs text-muted-foreground">{action.owner} · {action.priority} priority · Due {fmt(action.due)}</p></li>)}</ul>
+        </TrustDisclosure>
+        <TrustDisclosure id={`trust-document-details-${e.id}`} title="Document details">
+          <ul className="space-y-4 text-sm">{e.documents.map((document) => <li key={document.name}><p>{document.name}</p><p className="mt-1 text-xs text-muted-foreground">{document.kind} · {fmt(document.date)}</p></li>)}</ul>
+        </TrustDisclosure>
+        <RelatedRecords id={e.id} open={open} />
+      </div>
+    </article>
+  );
+}
+
 function Summary({ e, open, onCompliance }: { e: Entity; open: (id: string) => void; onCompliance: () => void }) {
+  if (e.type === "Trust") return <TrustSummary e={e} open={open} onCompliance={onCompliance} />;
   const isCo = e.type === "Company";
   return (
     <article className="space-y-4">

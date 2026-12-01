@@ -6,7 +6,14 @@ import { CDD_TYPES, REQUIRED, EXPIRING_DAYS, cddDocs, subjects, missingFor, expi
 
 export const Route = createFileRoute("/cdd")({
   validateSearch: zodValidator(z.object({ view: fallback(z.string(), "all").default("all"), q: fallback(z.string(), "").default("") })),
-  head: () => ({ meta: [{ title: "Lighter — CDD documents" }, { name: "description", content: "Customer due diligence documents, expiry dates, missing items and review status." }] }),
+  head: () => ({ meta: [
+    { title: "Lighter — CDD documents" },
+    { name: "description", content: "Customer due diligence documents, expiry dates, missing items and review status." },
+    { property: "og:title", content: "Lighter — CDD documents" },
+    { property: "og:description", content: "Customer due diligence documents, expiry dates, missing items and review status." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: Cdd,
 });
 
