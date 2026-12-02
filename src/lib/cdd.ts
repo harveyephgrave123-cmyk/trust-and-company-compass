@@ -84,3 +84,17 @@ export function cddAlerts(today: string, list: CddSubject[] = subjects, docs: Cd
   const order = { Expired: 0, Missing: 1, Rejected: 2, Expiring: 3, "Pending review": 4 };
   return out.sort((a, b) => order[a.kind] - order[b.kind] || (a.date ?? "").localeCompare(b.date ?? ""));
 }
+
+export function daysUntil(date: string, today: string): number {
+  return Math.round((Date.parse(date + "T00:00:00Z") - Date.parse(today + "T00:00:00Z")) / 86400000);
+}
+
+/** Plain-English line for one alert, e.g. "Utility Bill expiring in 15 days". */
+export function alertText(a: CddAlert, today: string): string {
+  if (a.kind === "Missing") return `${a.type} missing`;
+  if (a.kind === "Rejected") return `${a.type} rejected`;
+  if (a.kind === "Pending review") return `${a.type} awaiting review`;
+  const d = a.date ? daysUntil(a.date, today) : 0;
+  if (a.kind === "Expired") return `${a.type} expired${d < 0 ? ` ${-d} day${d === -1 ? "" : "s"} ago` : ""}`;
+  return `${a.type} expiring in ${d} day${d === 1 ? "" : "s"}`;
+}

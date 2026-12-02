@@ -19,3 +19,11 @@ describe("cdd", () => {
     expect(a.map((x) => x.kind)).toEqual(["Pending review"]);
   });
 });
+
+import { alertText } from "./cdd";
+describe("alertText", () => {
+  it("phrases expiring and expired alerts with days", () => {
+    expect(alertText({ subject: s, type: "Utility Bill", kind: "Expiring", date: "2026-12-12" }, "2026-11-27")).toBe("Utility Bill expiring in 15 days");
+    expect(alertText({ subject: s, type: "Passport", kind: "Expired", date: "2026-11-26" }, "2026-11-27")).toBe("Passport expired 1 day ago");
+  });
+});
