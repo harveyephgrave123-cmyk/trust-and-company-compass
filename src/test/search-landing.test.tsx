@@ -45,6 +45,16 @@ describe("Search landing page", () => {
     expect(screen.getAllByText(/results/).length).toBeGreaterThan(0);
   });
 
+  it("offers a relationship map for every searched record", async () => {
+    await renderAt("/?q=Margaret%20Ashworth&tab=map");
+    expect(await screen.findByRole("heading", { name: "Relationship map" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Direct" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: /Margaret Ashworth, Individual\. Centre map/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Helen Brehaut, Individual\. Centre map/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Extended" }));
+    expect(await screen.findByRole("button", { name: /Helen Brehaut, Individual\. Centre map/ })).toBeInTheDocument();
+  });
+
   it("reveals connected records only when the user expands them", async () => {
     await renderAt("/?q=Margaret%20Ashworth");
     const related = await screen.findByRole("button", { name: "Related Records" });

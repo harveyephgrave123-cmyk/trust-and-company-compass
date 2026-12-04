@@ -1,3 +1,6 @@
 - [x] Require one valid trust, company, foundation or partnership selection before showing transactions.
 - [x] Simplify the transaction history and search the requested transaction fields.
 - [x] Verify selection, search and entry creation across desktop and mobile.
+- [ ] Add a Relationship Map option to every searched record.
+- [ ] Build an interactive, responsive chart with direct and extended connections.
+- [ ] Verify map navigation, zoom, record opening and mobile layout.

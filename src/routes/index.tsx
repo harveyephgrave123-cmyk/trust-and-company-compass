@@ -5,7 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { searchRecords } from "@/lib/search";
-import { relationshipsFor, type RecordNode } from "@/lib/relationships";
+import { graph, relationshipsFor, type RecordNode } from "@/lib/relationships";
+import { RelationshipMap } from "@/components/relationship-map";
 import { complianceFor, nextReview, frequencyLabel, type Check } from "@/lib/compliance";
 import { entities, fmt, type Entity, type Party, type Risk } from "@/lib/entities";
 
@@ -13,7 +14,7 @@ export const Route = createFileRoute("/")({
   validateSearch: zodValidator(z.object({
     q: fallback(z.string(), "").default(""),
     id: fallback(z.string(), "").default(""),
-    tab: fallback(z.enum(["overview", "compliance"]), "overview").default("overview"),
+    tab: fallback(z.enum(["overview", "compliance", "map"]), "overview").default("overview"),
   })),
   head: () => ({
     meta: [
@@ -40,7 +41,7 @@ const checkClass: Record<Check, string> = {
 };
 const TODAY = "2026-11-27";
 
-type Search = { q: string; id: string; tab: "overview" | "compliance" };
+type Search = { q: string; id: string; tab: "overview" | "compliance" | "map" };
 type SearchProps = { q: string; onQuery: (v: string) => void; onClear: () => void };
 
 function Index() {
@@ -112,19 +113,18 @@ function Landing({ q, onQuery, onClear }: SearchProps) {
   );
 }
 
-function Results({ q, id, tab, onQuery, onClear }: SearchProps & { id: string; tab: "overview" | "compliance" }) {
+function Results({ q, id, tab, onQuery, onClear }: SearchProps & { id: string; tab: Search["tab"] }) {
   const navigate = useNavigate({ from: "/" });
   const results = searchRecords(q);
   const node = results.find((record) => record.id === id) ?? results[0];
   const bestId = node?.id ?? "";
   const selected = entities.find((e) => e.id === bestId);
   const open = (nid: string) => {
-    const record = relationshipsFor(bestId).find((relationship) => relationship.other.id === nid)?.other
-      ?? results.find((record) => record.id === nid);
+    const record = graph.nodes.get(nid);
     if (!record) return;
     return navigate({ search: { q: record.name, id: nid, tab: "overview" } });
   };
-  const setTab = (t: "overview" | "compliance") => navigate({ search: (p) => ({ ...p, tab: t }) });
+  const setTab = (t: Search["tab"]) => navigate({ search: (p) => ({ ...p, tab: t }) });
 
   return (
     <div className="min-h-screen bg-background">
@@ -159,11 +159,11 @@ function Results({ q, id, tab, onQuery, onClear }: SearchProps & { id: string; t
         {node ? (
           <div key={`${node.id}:${q}`} className="space-y-3">
             <div role="tablist" className="flex gap-1 border-b border-border">
-              {(["overview", "compliance"] as const).map((t) => (
-                <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`-mb-px border-b-2 px-4 py-2 text-sm capitalize ${tab === t ? "border-brass text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}>{t}</button>
+              {([{ id: "overview", label: "Overview" }, { id: "compliance", label: "Compliance" }, { id: "map", label: "Relationship map" }] as const).map((t) => (
+                <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)} className={`-mb-px border-b-2 px-4 py-2 text-sm ${tab === t.id ? "border-brass text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}>{t.label}</button>
               ))}
             </div>
-            {tab === "compliance" ? <ComplianceTab id={node.id} name={node.name} kind={node.kind} /> : selected ? <Summary e={selected} open={open} onCompliance={() => setTab("compliance")} /> : <NodeSummary n={node} open={open} onCompliance={() => setTab("compliance")} />}
+            {tab === "map" ? <RelationshipMap recordId={node.id} onOpenRecord={open} /> : tab === "compliance" ? <ComplianceTab id={node.id} name={node.name} kind={node.kind} /> : selected ? <Summary e={selected} open={open} onCompliance={() => setTab("compliance")} /> : <NodeSummary n={node} open={open} onCompliance={() => setTab("compliance")} />}
           </div>
         ) : null}
       </main>
