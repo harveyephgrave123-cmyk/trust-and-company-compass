@@ -1,3 +1,4 @@
+import { Children, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { entities, fmt, type Risk } from "@/lib/entities";
 import { cddAlerts } from "@/lib/cdd";
@@ -25,14 +26,21 @@ function EntityLink({ id }: { id: string }) {
   return <Link to="/" search={{ q: "", id }} className="text-xs text-muted-foreground hover:text-brass">{name(id)}</Link>;
 }
 
+const PREVIEW = 3;
+
 function Panel({ title, count, tone = "", children }: { title: string; count: number; tone?: string; children: React.ReactNode }) {
+  const [all, setAll] = useState(false);
+  const items = Children.toArray(children);
   return (
     <section className="rounded-lg border border-border bg-card p-4">
       <div className="mb-3 flex items-baseline justify-between">
         <h2 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{title}</h2>
         <span className={`font-display text-2xl ${tone}`}>{count}</span>
       </div>
-      {count === 0 ? <p className="text-sm text-muted-foreground">Nothing here</p> : <ul className="divide-y divide-border">{children}</ul>}
+      {count === 0 ? <p className="text-sm text-muted-foreground">Nothing here</p> : <>
+        <ul className="divide-y divide-border">{all ? items : items.slice(0, PREVIEW)}</ul>
+        {items.length > PREVIEW && <button type="button" onClick={() => setAll((v) => !v)} aria-expanded={all} className="mt-2 text-xs text-muted-foreground hover:text-brass">{all ? "Show less" : `Show all ${items.length}`}</button>}
+      </>}
     </section>
   );
 }

@@ -345,7 +345,11 @@ function TrustDisclosure({ id, title, children }: { id: string; title: string; c
 
 function TrustSummary({ e, open, onCompliance }: { e: Entity; open: (id: string) => void; onCompliance: () => void }) {
   const review = nextReview(complianceFor(e.id));
-  const parties: { title: string; list: Party[] }[] = [
+  const parties: { title: string; list: Party[] }[] = e.type === "Company" ? [
+    { title: "Directors", list: e.directors ?? [] },
+    { title: "Shareholders", list: e.shareholders ?? [] },
+    { title: "Beneficial Owners", list: e.ubos ?? [] },
+  ] : [
     { title: "Settlor", list: e.settlor ? [e.settlor] : [] },
     { title: "Beneficiaries", list: e.beneficiaries ?? [] },
     { title: "Trustees", list: e.trustees ?? [] },
@@ -396,7 +400,7 @@ function TrustSummary({ e, open, onCompliance }: { e: Entity; open: (id: string)
       </section>
 
       <div className="pt-3">
-        <TrustDisclosure id={`trust-details-${e.id}`} title="Trust details">
+        <TrustDisclosure id={`trust-details-${e.id}`} title={`${e.type} details`}>
           <dl className="grid gap-4 text-sm sm:grid-cols-3">
             <div><dt className="text-xs text-muted-foreground">Reference</dt><dd>{e.ref}</dd></div>
             <div><dt className="text-xs text-muted-foreground">Jurisdiction</dt><dd>{e.jurisdiction}</dd></div>
@@ -427,8 +431,8 @@ function TrustSummary({ e, open, onCompliance }: { e: Entity; open: (id: string)
 }
 
 function Summary({ e, open, onCompliance }: { e: Entity; open: (id: string) => void; onCompliance: () => void }) {
-  if (e.type === "Trust") return <TrustSummary e={e} open={open} onCompliance={onCompliance} />;
-  const isCo = e.type === "Company";
+  if (e.type === "Trust" || e.type === "Company") return <TrustSummary e={e} open={open} onCompliance={onCompliance} />;
+  const isCo = ["Company"].includes(e.type);
   return (
     <article className="space-y-4">
       <div className="rounded-lg border border-border bg-card p-5">
