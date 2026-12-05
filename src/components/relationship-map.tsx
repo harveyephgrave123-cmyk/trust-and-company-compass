@@ -55,10 +55,14 @@ export function RelationshipMap({ recordId, onOpenRecord }: { recordId: string; 
     if (!svg || !container || !behaviour) return;
     const bounds = container.getBoundingClientRect();
     if (!bounds.width || !bounds.height) return;
-    const scale = Math.max(0.2, Math.min(1, (bounds.width - 32) / layout.width, (bounds.height - 32) / layout.height));
-    const next = zoomIdentity
-      .translate((bounds.width - layout.width * scale) / 2, (bounds.height - layout.height * scale) / 2)
-      .scale(scale);
+    const compact = bounds.width < 640;
+    const scale = compact
+      ? 0.65
+      : Math.max(0.2, Math.min(1, (bounds.width - 32) / layout.width, (bounds.height - 32) / layout.height));
+    const focusNode = layout.nodes.find((node) => node.id === focusId);
+    const next = compact && focusNode
+      ? zoomIdentity.translate(bounds.width / 2 - focusNode.x * scale, bounds.height / 2 - focusNode.y * scale).scale(scale)
+      : zoomIdentity.translate((bounds.width - layout.width * scale) / 2, (bounds.height - layout.height * scale) / 2).scale(scale);
     select(svg).call(behaviour.transform, next);
   }, [layout]);
 
@@ -126,8 +130,8 @@ export function RelationshipMap({ recordId, onOpenRecord }: { recordId: string; 
             {layout.edges.map((edge) => (
               <g key={edge.id} aria-hidden>
                 <path d={edge.path} fill="none" className="stroke-muted-foreground/45" strokeWidth={1.4 / transform.k} markerEnd={`url(#${markerId})`} />
-                <text x={edge.labelX} y={edge.labelY} textAnchor="middle" className="fill-muted-foreground stroke-card text-[10px]" strokeWidth={4} paintOrder="stroke" style={{ fontSize: 10 / transform.k }}>
-                  {edge.role}{edge.detail ? ` · ${edge.detail}` : ""}
+                <text x={edge.labelX} y={edge.labelY} textAnchor="middle" className="fill-muted-foreground stroke-card text-[10px]" strokeWidth={4 / transform.k} paintOrder="stroke" style={{ fontSize: 10 / transform.k }}>
+                  {edge.role}
                 </text>
               </g>
             ))}
@@ -176,7 +180,7 @@ export function RelationshipMap({ recordId, onOpenRecord }: { recordId: string; 
         <div className="absolute right-3 top-3 flex gap-1 rounded-lg border border-border bg-card p-1 shadow-sm">
           <Button variant="ghost" size="icon" aria-label="Zoom out" onClick={() => zoomBy(0.8)}><Minus aria-hidden /></Button>
           <Button variant="ghost" size="icon" aria-label="Zoom in" onClick={() => zoomBy(1.25)}><Plus aria-hidden /></Button>
-          <Button variant="ghost" size="icon" aria-label="Fit map to screen" onClick={fit}><Scan aria-hidden /></Button>
+          <Button variant="ghost" size="icon" aria-label="Centre selected record" onClick={fit}><Scan aria-hidden /></Button>
         </div>
         <p className="pointer-events-none absolute bottom-3 left-1/2 w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 rounded-full border border-border bg-card/95 px-3 py-1.5 text-center text-[11px] text-muted-foreground shadow-sm">
           Select a record to recentre · drag to pan · scroll to zoom

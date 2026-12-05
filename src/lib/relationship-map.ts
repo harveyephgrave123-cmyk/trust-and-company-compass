@@ -74,7 +74,12 @@ export function buildRelationshipMap(focusId: string, maxDepth: MapDepth = 1): R
   }
   const relationships = graph.rels.filter((relationship) => depths.has(relationship.from) && depths.has(relationship.to));
   relationships.forEach((relationship, index) => {
-    chart.setEdge(relationship.from, relationship.to, {}, `${relationship.from}-${relationship.to}-${index}`);
+    chart.setEdge(relationship.from, relationship.to, {
+      width: Math.max(48, relationship.role.length * 5.5),
+      height: 16,
+      labelpos: "c",
+      labeloffset: 6,
+    }, `${relationship.from}-${relationship.to}-${index}`);
   });
   dagre.layout(chart);
 
@@ -89,7 +94,7 @@ export function buildRelationshipMap(focusId: string, maxDepth: MapDepth = 1): R
   const positions = new Map(nodes.map((node) => [node.id, node]));
   const edges = relationships.flatMap((relationship, index): RelationshipMapEdge[] => {
     const key = `${relationship.from}-${relationship.to}-${index}`;
-    const edge = chart.edge({ v: relationship.from, w: relationship.to, name: key }) as { points?: Point[] } | undefined;
+    const edge = chart.edge({ v: relationship.from, w: relationship.to, name: key }) as (Point & { points?: Point[] }) | undefined;
     const source = positions.get(relationship.from);
     const target = positions.get(relationship.to);
     if (!source || !target) return [];
@@ -102,8 +107,8 @@ export function buildRelationshipMap(focusId: string, maxDepth: MapDepth = 1): R
       ...relationship,
       id: key,
       path: edgePath(points),
-      labelX: middle.x,
-      labelY: middle.y - 7,
+      labelX: edge?.x ?? middle.x,
+      labelY: (edge?.y ?? middle.y) - 7,
     }];
   });
 

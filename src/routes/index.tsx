@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
+import { ClientOnly, createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { zodValidator, fallback } from "@tanstack/zod-adapter";
 import { z } from "zod";
 import { useEffect, useRef, useState } from "react";
@@ -163,7 +163,7 @@ function Results({ q, id, tab, onQuery, onClear }: SearchProps & { id: string; t
                 <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)} className={`-mb-px border-b-2 px-4 py-2 text-sm ${tab === t.id ? "border-brass text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}>{t.label}</button>
               ))}
             </div>
-            {tab === "map" ? <RelationshipMap recordId={node.id} onOpenRecord={open} /> : tab === "compliance" ? <ComplianceTab id={node.id} name={node.name} kind={node.kind} /> : selected ? <Summary e={selected} open={open} onCompliance={() => setTab("compliance")} /> : <NodeSummary n={node} open={open} onCompliance={() => setTab("compliance")} />}
+            {tab === "map" ? <ClientOnly fallback={<div className="flex h-[520px] items-center justify-center rounded-xl border border-border bg-card text-sm text-muted-foreground">Preparing relationship map…</div>}><RelationshipMap recordId={node.id} onOpenRecord={open} /></ClientOnly> : tab === "compliance" ? <ComplianceTab id={node.id} name={node.name} kind={node.kind} /> : selected ? <Summary e={selected} open={open} onCompliance={() => setTab("compliance")} /> : <NodeSummary n={node} open={open} onCompliance={() => setTab("compliance")} />}
           </div>
         ) : null}
       </main>
