@@ -4,3 +4,9 @@
 - [x] Add a Relationship Map option to every searched record.
 - [x] Build an interactive, responsive chart with direct and extended connections.
 - [x] Verify map navigation, zoom, record opening and mobile layout.
+- [ ] Add secure accounts, user profiles and Administrator, Manager, Compliance and Director roles.
+- [ ] Store all approved records and relationships in Lovable Cloud.
+- [ ] Submit entity and relationship changes with reasons and permanent field-level audit entries.
+- [ ] Allow Manager, Compliance and Director users to approve or reject other users’ changes.
+- [ ] Add create/edit controls, Entity History, relationship editing and an approvals screen.
+- [ ] Verify permissions, approval workflows, audit immutability and the signed-in user flow.
