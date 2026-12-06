@@ -4,7 +4,7 @@ import { z } from "zod";
 import { entities, fmt } from "@/lib/entities";
 import { filterDocs, keyDocuments, recentDocuments, RECENT_LIMIT, type Doc } from "@/lib/documents";
 
-export const Route = createFileRoute("/documents")({
+export const Route = createFileRoute("/_authenticated/documents")({
   validateSearch: zodValidator(z.object({
     q: fallback(z.string(), "").default(""),
     cat: fallback(z.string(), "").default(""),

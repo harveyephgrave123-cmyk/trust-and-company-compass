@@ -15,7 +15,7 @@ export const activity = [
   { entityId: "t-ashworth", text: "Q3 investment report received", by: "C. Le Page", date: "2026-11-18" },
 ];
 
-export function splitReviews(today: string) {
-  const all = entities.flatMap((e) => e.reviews.map((r) => ({ ...r, entity: e }))).sort((a, b) => a.due.localeCompare(b.due));
+export function splitReviews(today: string, records = entities) {
+  const all = records.flatMap((e) => e.reviews.map((r) => ({ ...r, entity: e }))).sort((a, b) => a.due.localeCompare(b.due));
   return { overdue: all.filter((r) => r.due < today), upcoming: all.filter((r) => r.due >= today) };
 }

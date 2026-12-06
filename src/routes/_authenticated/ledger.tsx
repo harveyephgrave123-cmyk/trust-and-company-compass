@@ -11,7 +11,7 @@ import { fmt } from "@/lib/entities";
 import { documents } from "@/lib/documents";
 import { seedEntries, ledgerEntities, ledgerKinds, entriesForEntity, entryTypes, currencies, withBalances, searchLedger, money, type LedgerEntry, type EntryType } from "@/lib/ledger";
 
-export const Route = createFileRoute("/ledger")({
+export const Route = createFileRoute("/_authenticated/ledger")({
   validateSearch: zodValidator(z.object({ q: fallback(z.string(), "").default(""), entity: fallback(z.string(), "").default("") })),
   head: () => ({ meta: [
     { title: "Lighter — Ledger" },

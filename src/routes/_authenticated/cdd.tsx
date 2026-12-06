@@ -5,7 +5,7 @@ import { z } from "zod";
 import { fmt } from "@/lib/entities";
 import { cddDocs, subjects, missingFor, expiryState, cddAlerts, alertText, type CddAlert, type CddSubject, type ExpiryState, type ReviewStatus } from "@/lib/cdd";
 
-export const Route = createFileRoute("/cdd")({
+export const Route = createFileRoute("/_authenticated/cdd")({
   validateSearch: zodValidator(z.object({ view: fallback(z.string(), "all").default("all"), q: fallback(z.string(), "").default("") })),
   head: () => ({ meta: [
     { title: "Lighter — CDD: what needs attention" },

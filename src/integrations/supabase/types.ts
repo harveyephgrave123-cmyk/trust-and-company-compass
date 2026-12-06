@@ -14,16 +14,290 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      audit_entries: {
+        Row: {
+          actor_id: string | null
+          actor_name: string
+          change_request_id: string | null
+          created_at: string
+          entity_id: string
+          event_type: string
+          field_name: string
+          id: string
+          new_value: string | null
+          old_value: string | null
+          reason: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id?: string | null
+          actor_name: string
+          change_request_id?: string | null
+          created_at?: string
+          entity_id: string
+          event_type: string
+          field_name: string
+          id?: string
+          new_value?: string | null
+          old_value?: string | null
+          reason: string
+        }
+        Update: {
+          actor_id?: string | null
+          actor_name?: string
+          change_request_id?: string | null
+          created_at?: string
+          entity_id?: string
+          event_type?: string
+          field_name?: string
+          id?: string
+          new_value?: string | null
+          old_value?: string | null
+          reason?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "audit_entries_change_request_id_fkey"
+            columns: ["change_request_id"]
+            isOneToOne: false
+            referencedRelation: "change_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      change_requests: {
+        Row: {
+          entity_id: string | null
+          id: string
+          operation: string
+          proposed_data: NonNullable<Json>
+          reason: string
+          relationship_id: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          reviewed_by_name: string | null
+          status: string
+          submitted_at: string
+          submitted_by: string
+          submitted_by_name: string
+          target_type: string
+        }
+        ComputedFields: never
+        Insert: {
+          entity_id?: string | null
+          id?: string
+          operation: string
+          proposed_data?: NonNullable<Json>
+          reason: string
+          relationship_id?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          reviewed_by_name?: string | null
+          status?: string
+          submitted_at?: string
+          submitted_by: string
+          submitted_by_name: string
+          target_type: string
+        }
+        Update: {
+          entity_id?: string | null
+          id?: string
+          operation?: string
+          proposed_data?: NonNullable<Json>
+          reason?: string
+          relationship_id?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          reviewed_by_name?: string | null
+          status?: string
+          submitted_at?: string
+          submitted_by?: string
+          submitted_by_name?: string
+          target_type?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          created_at: string
+          display_name: string
+          id: string
+          preferences: NonNullable<Json>
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string
+          display_name: string
+          id: string
+          preferences?: NonNullable<Json>
+          updated_at?: string
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string
+          display_name?: string
+          id?: string
+          preferences?: NonNullable<Json>
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      records: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          data: NonNullable<Json>
+          detail: string
+          id: string
+          kind: string
+          name: string
+          ref: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          data?: NonNullable<Json>
+          detail?: string
+          id: string
+          kind: string
+          name: string
+          ref?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          data?: NonNullable<Json>
+          detail?: string
+          id?: string
+          kind?: string
+          name?: string
+          ref?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      relationships: {
+        Row: {
+          created_at: string
+          detail: string | null
+          from_entity: string
+          id: string
+          role: string
+          to_entity: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          detail?: string | null
+          from_entity: string
+          id?: string
+          role: string
+          to_entity: string
+        }
+        Update: {
+          created_at?: string
+          detail?: string | null
+          from_entity?: string
+          id?: string
+          role?: string
+          to_entity?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "relationships_from_entity_fkey"
+            columns: ["from_entity"]
+            isOneToOne: false
+            referencedRelation: "records"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "relationships_to_entity_fkey"
+            columns: ["to_entity"]
+            isOneToOne: false
+            referencedRelation: "records"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      add_user_role: {
+        Args: {
+          p_role: Database["public"]["Enums"]["app_role"]
+          p_user_id: string
+        }
+        Returns: undefined
+      }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      remove_user_role: {
+        Args: {
+          p_role: Database["public"]["Enums"]["app_role"]
+          p_user_id: string
+        }
+        Returns: undefined
+      }
+      review_change: {
+        Args: { p_change_id: string; p_decision: string }
+        Returns: undefined
+      }
+      submit_entity_change: {
+        Args: {
+          p_changes: Json
+          p_entity_id: string
+          p_operation: string
+          p_reason: string
+        }
+        Returns: string
+      }
+      submit_relationship_change: {
+        Args: {
+          p_changes: Json
+          p_operation: string
+          p_reason: string
+          p_relationship_id: string
+        }
+        Returns: string
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "Administrator" | "Manager" | "Compliance" | "Director"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +424,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["Administrator", "Manager", "Compliance", "Director"],
+    },
   },
 } as const

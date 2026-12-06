@@ -10,7 +10,7 @@ import { RelationshipMap } from "@/components/relationship-map";
 import { complianceFor, nextReview, frequencyLabel, type Check } from "@/lib/compliance";
 import { entities, fmt, type Entity, type Party, type Risk } from "@/lib/entities";
 
-export const Route = createFileRoute("/")({
+export const Route = createFileRoute("/_authenticated/")({
   validateSearch: zodValidator(z.object({
     q: fallback(z.string(), "").default(""),
     id: fallback(z.string(), "").default(""),

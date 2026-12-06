@@ -4,7 +4,7 @@ import { entities, fmt, type Risk } from "@/lib/entities";
 import { cddAlerts } from "@/lib/cdd";
 import { activity, boardMeetings, splitReviews } from "@/lib/dashboard";
 
-export const Route = createFileRoute("/dashboard")({
+export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
     meta: [
       { title: "Lighter — Dashboard" },

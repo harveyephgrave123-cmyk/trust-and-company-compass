@@ -1,5 +1,55 @@
 {
   "version": "7",
   "dialect": "postgresql",
-  "entries": []
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796548405640,
+      "tag": "0000_create_user_profiles_and_roles",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796548419480,
+      "tag": "0001_create_records_changes_and_audit",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796548430002,
+      "tag": "0002_add_entity_change_submission",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796548438657,
+      "tag": "0003_add_relationship_change_submission",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796548450586,
+      "tag": "0004_fix_relationship_submission_column",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796548459844,
+      "tag": "0005_add_maker_checker_review",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796548479779,
+      "tag": "0006_seed_existing_records_and_history",
+      "breakpoints": true
+    }
+  ]
 }

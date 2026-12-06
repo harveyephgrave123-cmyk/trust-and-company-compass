@@ -3,10 +3,10 @@ import { graph, type RecordNode } from "./relationships";
 const normalize = (value: string) => value.trim().toLowerCase().replace(/\s+/g, " ");
 
 /** Match a record's own identity, never its parties or connected records. */
-export function searchRecords(query: string): RecordNode[] {
+export function searchRecords(query: string, availableRecords?: RecordNode[]): RecordNode[] {
   const term = normalize(query);
   if (!term) return [];
-  const records = [...graph.nodes.values()];
+  const records = availableRecords ?? [...graph.nodes.values()];
   const exact = records.filter((record) =>
     normalize(record.name) === term || (record.ref !== "—" && normalize(record.ref) === term),
   );

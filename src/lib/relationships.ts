@@ -50,13 +50,13 @@ function build() {
 
 export const graph = build();
 
-export function relationshipsFor(id: string) {
-  return graph.rels
+export function relationshipsFor(id: string, nodes = graph.nodes, relationships = graph.rels) {
+  return relationships
     .filter((r) => r.from === id || r.to === id)
-    .map((r) => {
+    .flatMap((r) => {
       const outgoing = r.from === id;
-      const other = graph.nodes.get(outgoing ? r.to : r.from)!;
-      return { other, role: r.role, detail: r.detail, outgoing };
+      const other = nodes.get(outgoing ? r.to : r.from);
+      return other ? [{ ...r, other, outgoing }] : [];
     });
 }
 
