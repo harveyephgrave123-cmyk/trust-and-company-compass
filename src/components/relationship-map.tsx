@@ -3,8 +3,10 @@ import { select } from "d3-selection";
 import { zoom, zoomIdentity, type ZoomBehavior, type ZoomTransform } from "d3-zoom";
 import { ArrowUpRight, Minus, Plus, Scan } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { graph, type NodeKind } from "@/lib/relationships";
+import { type NodeKind, type RecordNode } from "@/lib/relationships";
 import { buildRelationshipMap, type MapDepth } from "@/lib/relationship-map";
+import type { WorkspaceRelationship } from "@/lib/workspace";
+import { RelationshipManager } from "@/components/relationship-manager";
 
 const kindColour: Record<NodeKind, string> = {
   Trust: "text-brass",
@@ -32,7 +34,7 @@ function nameLines(name: string) {
   return [lines[0]!, `${lines.slice(1).join(" ").slice(0, 25)}…`];
 }
 
-export function RelationshipMap({ recordId, onOpenRecord }: { recordId: string; onOpenRecord: (id: string) => void }) {
+export function RelationshipMap({ recordId, nodes, relationships, onOpenRecord }: { recordId: string; nodes: RecordNode[]; relationships: WorkspaceRelationship[]; onOpenRecord: (id: string) => void }) {
   const [focusId, setFocusId] = useState(recordId);
   const [depth, setDepth] = useState<MapDepth>(1);
   const [transform, setTransform] = useState<ZoomTransform>(zoomIdentity);
@@ -40,8 +42,9 @@ export function RelationshipMap({ recordId, onOpenRecord }: { recordId: string; 
   const containerRef = useRef<HTMLDivElement>(null);
   const zoomRef = useRef<ZoomBehavior<SVGSVGElement, unknown> | null>(null);
   const markerId = `relationship-arrow-${useId().replace(/:/g, "")}`;
-  const focus = graph.nodes.get(focusId) ?? graph.nodes.get(recordId)!;
-  const layout = useMemo(() => buildRelationshipMap(focusId, depth), [focusId, depth]);
+  const nodeMap = useMemo(() => new Map(nodes.map((node) => [node.id, node])), [nodes]);
+  const focus = nodeMap.get(focusId) ?? nodeMap.get(recordId) ?? nodes[0]!;
+  const layout = useMemo(() => buildRelationshipMap(focusId, depth, nodeMap, relationships), [focusId, depth, nodeMap, relationships]);
 
   useEffect(() => {
     setFocusId(recordId);
@@ -107,6 +110,7 @@ export function RelationshipMap({ recordId, onOpenRecord }: { recordId: string; 
           <button aria-pressed={depth === 1} onClick={() => setDepth(1)} className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${depth === 1 ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>Direct</button>
           <button aria-pressed={depth === 2} onClick={() => setDepth(2)} className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${depth === 2 ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>Extended</button>
         </div>
+        <RelationshipManager focusId={focusId} nodes={nodes} relationships={relationships} />
         <Button variant="outline" size="sm" onClick={() => onOpenRecord(focusId)} className="gap-1.5">
           Open record <ArrowUpRight aria-hidden />
         </Button>

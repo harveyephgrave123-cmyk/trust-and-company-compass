@@ -1,10 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { zodValidator, fallback } from "@tanstack/zod-adapter";
 import { z } from "zod";
-import { entities, fmt } from "@/lib/entities";
-import { filterDocs, keyDocuments, recentDocuments, RECENT_LIMIT, type Doc } from "@/lib/documents";
+import { fmt } from "@/lib/entities";
+import { documentsFor, filterDocs, keyDocuments, recentDocuments, RECENT_LIMIT, type Doc } from "@/lib/documents";
+import { useWorkspace, workspaceQueryOptions } from "@/lib/workspace-query";
 
 export const Route = createFileRoute("/_authenticated/documents")({
+  loader: ({ context }) => context.queryClient.ensureQueryData(workspaceQueryOptions),
   validateSearch: zodValidator(z.object({
     q: fallback(z.string(), "").default(""),
     cat: fallback(z.string(), "").default(""),
@@ -25,9 +27,10 @@ export const Route = createFileRoute("/_authenticated/documents")({
 });
 
 const SEARCH_LIMIT = 8;
-const entityName = (id: string) => entities.find((e) => e.id === id)?.name ?? id;
 
 function Row({ d }: { d: Doc }) {
+  const { entities } = useWorkspace();
+  const entityName = (id: string) => entities.find((entity) => entity.id === id)?.name ?? id;
   return (
     <li className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 px-4 py-3">
       <div className="min-w-0">
@@ -43,9 +46,12 @@ function Row({ d }: { d: Doc }) {
 
 function Hub() {
   const { q, entity } = Route.useSearch();
+  const { entities } = useWorkspace();
+  const documents = documentsFor(entities);
+  const entityName = (id: string) => entities.find((item) => item.id === id)?.name ?? id;
   const navigate = Route.useNavigate();
   const term = q.trim();
-  const hits = term ? filterDocs(term, "", "").filter((d) => !entity || d.entityIds.includes(entity)) : [];
+  const hits = term ? filterDocs(term, "", "", documents, entities).filter((d) => !entity || d.entityIds.includes(entity)) : [];
   const owners = entities.filter((e) => e.documents.length);
   return (
     <div className="min-h-screen bg-background">
@@ -94,7 +100,7 @@ function Hub() {
             <section>
               <h2 className="mb-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Key Documents</h2>
               <div className="grid gap-3 sm:grid-cols-2">
-                {keyDocuments(entity).map(({ label, doc }) => (
+                {keyDocuments(entity, documents).map(({ label, doc }) => (
                   <div key={label} className="rounded-lg border border-border bg-card p-4">
                     <p className="text-xs uppercase tracking-widest text-brass">{label}</p>
                     {doc ? (
@@ -110,7 +116,7 @@ function Hub() {
             <section>
               <h2 className="mb-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Recent Documents</h2>
               <ul className="divide-y divide-border rounded-lg border border-border bg-card">
-                {recentDocuments(entity).map((d) => <Row key={d.id} d={d} />)}
+                {recentDocuments(entity, documents).map((d) => <Row key={d.id} d={d} />)}
               </ul>
               <p className="mt-2 text-xs text-muted-foreground">The {RECENT_LIMIT} most recent. Use search to find anything older.</p>
             </section>

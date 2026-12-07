@@ -1,10 +1,12 @@
 import { Children, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { entities, fmt, type Risk } from "@/lib/entities";
+import { fmt, type Risk } from "@/lib/entities";
+import { useWorkspace, workspaceQueryOptions } from "@/lib/workspace-query";
 import { cddAlerts } from "@/lib/cdd";
 import { activity, boardMeetings, splitReviews } from "@/lib/dashboard";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
+  loader: ({ context }) => context.queryClient.ensureQueryData(workspaceQueryOptions),
   head: () => ({
     meta: [
       { title: "Lighter — Dashboard" },
@@ -20,10 +22,9 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
 
 const TODAY = "2026-11-27";
 const riskClass: Record<Risk, string> = { Low: "bg-risk-low/15 text-risk-low", Medium: "bg-risk-med/15 text-risk-med", High: "bg-risk-high/15 text-risk-high" };
-const name = (id: string) => entities.find((e) => e.id === id)?.name ?? id;
-
 function EntityLink({ id }: { id: string }) {
-  return <Link to="/" search={{ q: "", id }} className="text-xs text-muted-foreground hover:text-brass">{name(id)}</Link>;
+  const { entities } = useWorkspace();
+  return <Link to="/" search={{ q: "", id, tab: "overview" }} className="text-xs text-muted-foreground hover:text-brass">{entities.find((entity) => entity.id === id)?.name ?? id}</Link>;
 }
 
 const PREVIEW = 3;
@@ -46,7 +47,8 @@ function Panel({ title, count, tone = "", children }: { title: string; count: nu
 }
 
 function Dashboard() {
-  const { overdue, upcoming } = splitReviews(TODAY);
+  const { entities } = useWorkspace();
+  const { overdue, upcoming } = splitReviews(TODAY, entities);
   const actions = entities.flatMap((e) => e.actions.map((a) => ({ ...a, id: e.id }))).sort((a, b) => a.due.localeCompare(b.due));
   const meetings = boardMeetings.filter((m) => m.date >= TODAY).sort((a, b) => a.date.localeCompare(b.date));
   const alerts = cddAlerts(TODAY);

@@ -13,3 +13,4 @@
 - Trust overviews use a dedicated presentation within the search page; secondary details expand in place to keep company and individual summaries unchanged.
 - Ledger views scope entries through `entriesForEntity` before balances or search; selectable records come from the relationship graph so all supported entity kinds share one identity source.
 - Relationship maps derive focused layouts from the shared relationship graph; direct connections are the default view, extended connections are opt-in, and the interactive canvas renders client-side only.
+- Approved workspace records, relationships, history and pending changes come from the shared authenticated workspace query; submissions and reviews use transactional Lovable Cloud functions, never direct client table writes.

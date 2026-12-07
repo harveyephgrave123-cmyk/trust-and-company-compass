@@ -20,11 +20,16 @@ export const documents: Doc[] = [
 export const categories = [...new Set(documents.map((d) => d.category))].sort();
 export const tags = [...new Set(documents.flatMap((d) => d.tags))].sort();
 
-export function filterDocs(q: string, cat: string, tag: string) {
+export function documentsFor(records = entities): Doc[] {
+  const shared = documents.filter((doc) => doc.id.startsWith("x-")).map((doc) => ({ ...doc, entityIds: doc.entityIds.filter((id) => records.some((entity) => entity.id === id)) }));
+  return [...records.flatMap((entity) => entity.documents.map((doc, index) => ({ id: `${entity.id}-${index}`, name: doc.name, category: doc.kind, date: doc.date, tags: tagMap[doc.kind] ?? [], entityIds: [entity.id] }))), ...shared];
+}
+
+export function filterDocs(q: string, cat: string, tag: string, list: Doc[] = documents, records = entities) {
   const s = q.trim().toLowerCase();
-  return documents
+  return list
     .filter((d) => (!cat || d.category === cat) && (!tag || d.tags.includes(tag)))
-    .filter((d) => !s || [d.name, d.category, ...d.tags, ...d.entityIds.map((id) => entities.find((e) => e.id === id)?.name ?? "")].some((v) => v.toLowerCase().includes(s)))
+    .filter((d) => !s || [d.name, d.category, ...d.tags, ...d.entityIds.map((id) => records.find((e) => e.id === id)?.name ?? "")].some((v) => v.toLowerCase().includes(s)))
     .sort((a, b) => b.date.localeCompare(a.date));
 }
 

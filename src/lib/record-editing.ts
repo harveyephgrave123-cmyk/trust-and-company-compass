@@ -9,9 +9,9 @@ export function changedFields<T extends Record<string, unknown>>(before: T, afte
 }
 
 export function validateRecord(record: Record<string, unknown>) {
-  if (typeof record.name !== "string" || !record.name.trim()) return "Name is required";
-  if (typeof record.kind !== "string" || !record.kind.trim()) return "Record type is required";
-  if (record.kind !== "Individual" && (typeof record.ref !== "string" || !record.ref.trim())) return "Reference is required for entities";
+  if (typeof record["name"] !== "string" || !record["name"].trim()) return "Name is required";
+  if (typeof record["kind"] !== "string" || !record["kind"].trim()) return "Record type is required";
+  if (record["kind"] !== "Individual" && (typeof record["ref"] !== "string" || !record["ref"].trim())) return "Reference is required for entities";
   return null;
 }
 

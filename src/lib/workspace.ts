@@ -1,3 +1,4 @@
+import type { Json } from "@/integrations/supabase/types";
 import type { Entity } from "./entities";
 import type { NodeKind, RecordNode } from "./relationships";
 
@@ -33,7 +34,7 @@ export interface ChangeRequest {
   operation: "create" | "update" | "remove";
   entityId: string | null;
   relationshipId: string | null;
-  proposedData: Record<string, unknown>;
+  proposedData: { [key: string]: Json };
   reason: string;
   status: "pending" | "approved" | "rejected";
   submittedBy: string;

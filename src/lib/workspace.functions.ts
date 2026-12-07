@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import type { Json } from "@/integrations/supabase/types";
 import { entities as sampleEntities, type Entity, type EntityType } from "./entities";
 import type { RecordNode } from "./relationships";
 import { APPROVER_ROLES, type AuditEntry, type ChangeRequest, type Role, type TeamMember, type Workspace, type WorkspaceRelationship } from "./workspace";
@@ -84,7 +85,7 @@ export const getWorkspace = createServerFn({ method: "GET" })
       operation: row.operation as ChangeRequest["operation"],
       entityId: row.entity_id,
       relationshipId: row.relationship_id,
-      proposedData: typeof row.proposed_data === "object" && row.proposed_data !== null && !Array.isArray(row.proposed_data) ? row.proposed_data as Record<string, unknown> : {},
+      proposedData: typeof row.proposed_data === "object" && row.proposed_data !== null && !Array.isArray(row.proposed_data) ? row.proposed_data as { [key: string]: Json } : {},
       reason: row.reason,
       status: row.status as ChangeRequest["status"],
       submittedBy: row.submitted_by,
@@ -124,7 +125,7 @@ export const submitEntityChange = createServerFn({ method: "POST" })
     const { data: id, error } = await context.supabase.rpc("submit_entity_change", {
       p_entity_id: data.entityId,
       p_operation: data.operation,
-      p_changes: data.changes,
+      p_changes: data.changes as { [key: string]: Json },
       p_reason: data.reason,
     });
     if (error) throw new Error(error.message);
@@ -138,7 +139,7 @@ export const submitRelationshipChange = createServerFn({ method: "POST" })
     const { data: id, error } = await context.supabase.rpc("submit_relationship_change", {
       p_relationship_id: data.relationshipId,
       p_operation: data.operation,
-      p_changes: data.changes,
+      p_changes: data.changes as { [key: string]: Json },
       p_reason: data.reason,
     });
     if (error) throw new Error(error.message);

@@ -50,6 +50,13 @@
       "when": 1796548479779,
       "tag": "0006_seed_existing_records_and_history",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796658759416,
+      "tag": "0007_harden_workflow_functions",
+      "breakpoints": true
     }
   ]
 }

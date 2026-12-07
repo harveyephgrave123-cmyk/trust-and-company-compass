@@ -8,7 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
 
 export const Route = createFileRoute("/auth")({
-"/>
+  validateSearch: (search: Record<string, unknown>): { redirect?: string } => ({ ...(typeof search["redirect"] === "string" ? { redirect: search["redirect"] } : {}) }),
   head: () => ({ meta: [
     { title: "Lighter — Secure sign in" },
     { name: "description", content: "Sign in securely to Lighter's fiduciary workspace." },
@@ -23,7 +23,7 @@ export const Route = createFileRoute("/auth")({
 function AuthPage() {
   const [signedIn, setSignedIn] = useState(false);
   const [checking, setChecking] = useState(true);
-  const [busyKimi, setBusy] = useState("");
+  const [busy, setBusy] = useState("");
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { redirect } = Route.useSearch();

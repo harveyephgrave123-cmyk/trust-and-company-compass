@@ -24,8 +24,8 @@ export const ledgerKinds: NodeKind[] = ["Trust", "Company", "Foundation", "Partn
 export const ledgerEntities = [...graph.nodes.values()].filter((record) => ledgerKinds.includes(record.kind));
 
 /** Never show entries without a valid, explicit entity selection. */
-export function entriesForEntity(list: LedgerEntry[], entityId: string) {
-  if (!ledgerEntities.some((record) => record.id === entityId)) return [];
+export function entriesForEntity(list: LedgerEntry[], entityId: string, validRecords = ledgerEntities) {
+  if (!validRecords.some((record) => record.id === entityId)) return [];
   return list.filter((entry) => entry.entityId === entityId);
 }
 
@@ -41,11 +41,11 @@ export function withBalances(list: LedgerEntry[]) {
   });
 }
 
-export function searchLedger<T extends LedgerEntry>(list: T[], q: string) {
+export function searchLedger<T extends LedgerEntry>(list: T[], q: string, records = entities, documentList = documents) {
   const s = q.trim().toLowerCase();
   if (!s) return list;
   return list.filter((e) => [e.description, e.type, e.currency, e.date, fmt(e.date), e.date.split("-").reverse().join("/"), String(e.amount), String(Math.abs(e.amount)), money(e.amount, e.currency),
-    entities.find((x) => x.id === e.entityId)?.name ?? "", documents.find((d) => d.id === e.docId)?.name ?? ""]
+    records.find((x) => x.id === e.entityId)?.name ?? "", documentList.find((d) => d.id === e.docId)?.name ?? ""]
     .some((v) => v.toLowerCase().includes(s)));
 }
 

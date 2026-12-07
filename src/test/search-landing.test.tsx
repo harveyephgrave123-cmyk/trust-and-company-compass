@@ -1,9 +1,32 @@
 import { QueryClient } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { routeTree } from "@/routeTree.gen";
+
+vi.mock("@/integrations/supabase/client", () => ({
+  supabase: { auth: {
+    getUser: vi.fn().mockResolvedValue({ data: { user: { id: "test-user" } }, error: null }),
+    onAuthStateChange: vi.fn().mockReturnValue({ data: { subscription: { unsubscribe: vi.fn() } } }),
+  } },
+}));
+
+vi.mock("@/lib/workspace.functions", async () => {
+  const { entities } = await import("@/lib/entities");
+  const { graph } = await import("@/lib/relationships");
+  const workspace = {
+    nodes: [...graph.nodes.values()],
+    entities,
+    relationships: graph.rels.map((relationship, index) => ({ ...relationship, id: `test-rel-${index}` })),
+    audit: [], changes: [], team: [],
+    currentUser: { id: "test-user", displayName: "Test User", roles: ["Director"], canReview: true, isAdministrator: false },
+  };
+  return {
+    getWorkspace: vi.fn().mockResolvedValue(workspace),
+    submitEntityChange: vi.fn(), submitRelationshipChange: vi.fn(), reviewChange: vi.fn(), addUserRole: vi.fn(), removeUserRole: vi.fn(),
+  };
+});
 
 async function renderAt(path: string) {
   const router = createRouter({

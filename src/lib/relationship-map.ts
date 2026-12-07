@@ -32,14 +32,14 @@ function nodeSize(name: string) {
   return { width: Math.max(176, Math.min(236, name.length * 7 + 42)), height: 88 };
 }
 
-function connectionIds(focusId: string, maxDepth: MapDepth) {
+function connectionIds(focusId: string, maxDepth: MapDepth, relationships: Relationship[]) {
   const depths = new Map<string, number>([[focusId, 0]]);
   const queue = [focusId];
   for (let index = 0; index < queue.length; index += 1) {
     const id = queue[index]!;
     const depth = depths.get(id)!;
     if (depth >= maxDepth) continue;
-    for (const relationship of graph.rels) {
+    for (const relationship of relationships) {
       if (relationship.from !== id && relationship.to !== id) continue;
       const other = relationship.from === id ? relationship.to : relationship.from;
       if (depths.has(other)) continue;
@@ -61,18 +61,18 @@ function edgePath(points: Point[]) {
 }
 
 /** Build a focused, layered chart without exposing unrelated search records. */
-export function buildRelationshipMap(focusId: string, maxDepth: MapDepth = 1): RelationshipMapLayout {
-  const depths = connectionIds(focusId, maxDepth);
+export function buildRelationshipMap(focusId: string, maxDepth: MapDepth = 1, nodeMap = graph.nodes, relationshipList = graph.rels): RelationshipMapLayout {
+  const depths = connectionIds(focusId, maxDepth, relationshipList);
   const chart = new dagre.graphlib.Graph({ multigraph: true });
   chart.setGraph({ rankdir: "TB", nodesep: 34, ranksep: 92, marginx: 28, marginy: 28 });
   chart.setDefaultEdgeLabel(() => ({}));
 
   for (const id of depths.keys()) {
-    const node = graph.nodes.get(id);
+    const node = nodeMap.get(id);
     if (!node) continue;
     chart.setNode(id, { ...nodeSize(node.name) });
   }
-  const relationships = graph.rels.filter((relationship) => depths.has(relationship.from) && depths.has(relationship.to));
+  const relationships = relationshipList.filter((relationship) => depths.has(relationship.from) && depths.has(relationship.to));
   relationships.forEach((relationship, index) => {
     chart.setEdge(relationship.from, relationship.to, {
       width: Math.max(48, relationship.role.length * 5.5),
@@ -85,7 +85,7 @@ export function buildRelationshipMap(focusId: string, maxDepth: MapDepth = 1): R
 
   const nodes: RelationshipMapNode[] = [];
   for (const [id, depth] of depths) {
-    const record = graph.nodes.get(id);
+    const record = nodeMap.get(id);
     const position = chart.node(id) as (Point & { width: number; height: number }) | undefined;
     if (!record || !position) continue;
     nodes.push({ ...record, ...position, depth });

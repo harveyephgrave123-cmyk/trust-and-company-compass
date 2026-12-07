@@ -8,10 +8,12 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectGroup, SelectLabel, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { fmt } from "@/lib/entities";
-import { documents } from "@/lib/documents";
-import { seedEntries, ledgerEntities, ledgerKinds, entriesForEntity, entryTypes, currencies, withBalances, searchLedger, money, type LedgerEntry, type EntryType } from "@/lib/ledger";
+import { documentsFor } from "@/lib/documents";
+import { useWorkspace, workspaceQueryOptions } from "@/lib/workspace-query";
+import { seedEntries, ledgerKinds, entriesForEntity, entryTypes, currencies, withBalances, searchLedger, money, type LedgerEntry, type EntryType } from "@/lib/ledger";
 
 export const Route = createFileRoute("/_authenticated/ledger")({
+  loader: ({ context }) => context.queryClient.ensureQueryData(workspaceQueryOptions),
   validateSearch: zodValidator(z.object({ q: fallback(z.string(), "").default(""), entity: fallback(z.string(), "").default("") })),
   head: () => ({ meta: [
     { title: "Lighter — Ledger" },
@@ -30,6 +32,9 @@ const selectClass = "h-9 w-full rounded-md border border-input bg-background px-
 
 function Ledger() {
   const { q, entity } = Route.useSearch();
+  const workspace = useWorkspace();
+  const availableEntities = workspace.nodes.filter((record) => ledgerKinds.includes(record.kind));
+  const documents = documentsFor(workspace.entities);
   const navigate = useNavigate({ from: "/ledger" });
   const [entries, setEntries] = useState<LedgerEntry[]>(seedEntries);
   const [form, setForm] = useState(emptyForm);
@@ -45,9 +50,9 @@ function Ledger() {
     } catch { /* Keep existing sample entries when browser storage is unavailable. */ }
   }, []);
 
-  const selected = ledgerEntities.find((record) => record.id === entity);
-  const scoped = withBalances(entriesForEntity(entries, entity));
-  const rows = [...searchLedger(scoped, q)].reverse();
+  const selected = availableEntities.find((record) => record.id === entity);
+  const scoped = withBalances(entriesForEntity(entries, entity, availableEntities));
+  const rows = [...searchLedger(scoped, q, workspace.entities, documents)].reverse();
   const docsFor = documents.filter((document) => document.entityIds.includes(entity));
   const chooseEntity = (value: string) => {
     setAdding(false);
@@ -90,7 +95,7 @@ function Ledger() {
                 <SelectItem value="none">Select an entity</SelectItem>
                 {ledgerKinds.map((kind) => <SelectGroup key={kind}>
                   <SelectLabel>{kind}</SelectLabel>
-                  {ledgerEntities.filter((record) => record.kind === kind).map((record) => <SelectItem key={record.id} value={record.id}>{record.name}</SelectItem>)}
+                  {availableEntities.filter((record) => record.kind === kind).map((record) => <SelectItem key={record.id} value={record.id}>{record.name}</SelectItem>)}
                 </SelectGroup>)}
               </SelectContent>
             </Select>

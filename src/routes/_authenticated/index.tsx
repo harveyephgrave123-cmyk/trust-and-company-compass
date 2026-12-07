@@ -5,16 +5,21 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { searchRecords } from "@/lib/search";
-import { graph, relationshipsFor, type RecordNode } from "@/lib/relationships";
+import { relationshipsFor, type RecordNode } from "@/lib/relationships";
 import { RelationshipMap } from "@/components/relationship-map";
+import { EntityEditor } from "@/components/entity-editor";
+import { EntityHistory } from "@/components/entity-history";
+import { WorkspaceNav } from "@/components/workspace-nav";
+import { useWorkspace, workspaceQueryOptions } from "@/lib/workspace-query";
 import { complianceFor, nextReview, frequencyLabel, type Check } from "@/lib/compliance";
-import { entities, fmt, type Entity, type Party, type Risk } from "@/lib/entities";
+import { fmt, type Entity, type Party, type Risk } from "@/lib/entities";
 
 export const Route = createFileRoute("/_authenticated/")({
+  loader: ({ context }) => context.queryClient.ensureQueryData(workspaceQueryOptions),
   validateSearch: zodValidator(z.object({
     q: fallback(z.string(), "").default(""),
     id: fallback(z.string(), "").default(""),
-    tab: fallback(z.enum(["overview", "compliance", "map"]), "overview").default("overview"),
+    tab: fallback(z.enum(["overview", "compliance", "map", "history"]), "overview").default("overview"),
   })),
   head: () => ({
     meta: [
@@ -41,7 +46,7 @@ const checkClass: Record<Check, string> = {
 };
 const TODAY = "2026-11-27";
 
-type Search = { q: string; id: string; tab: "overview" | "compliance" | "map" };
+type Search = { q: string; id: string; tab: "overview" | "compliance" | "map" | "history" };
 type SearchProps = { q: string; onQuery: (v: string) => void; onClear: () => void };
 
 function Index() {
@@ -53,7 +58,8 @@ function Index() {
   const onClear = () =>
     navigate({ search: () => ({ q: "", id: "", tab: "overview" as const }), replace: true });
 
-  if (!q.trim()) return <Landing q={q} onQuery={onQuery} onClear={onClear} />;
+  const [creating, setCreating] = useState(false);
+  if (!q.trim()) return <><Landing q={q} onQuery={onQuery} onClear={onClear} onNewRecord={() => setCreating(true)} /><EntityEditor open={creating} onOpenChange={setCreating} /></>;
   return <Results q={q} id={id} tab={tab} onQuery={onQuery} onClear={onClear} />;
 }
 
@@ -95,7 +101,8 @@ function SearchField({ value, onChange, onClear, tone, className = "" }: {
   );
 }
 
-function Landing({ q, onQuery, onClear }: SearchProps) {
+function Landing({ q, onQuery, onClear, onNewRecord }: SearchProps & { onNewRecord: () => void }) {
+  const workspace = useWorkspace();
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <main className="flex flex-1 flex-col items-center justify-center px-5">
@@ -105,6 +112,10 @@ function Landing({ q, onQuery, onClear }: SearchProps) {
           <Link to="/documents" search={{ q: "", cat: "", tag: "" }} className="transition-colors hover:text-foreground">Documents</Link>
           <Link to="/cdd" search={{ view: "all", q: "" }} className="transition-colors hover:text-foreground">CDD</Link>
           <Link to="/ledger" search={{ q: "", entity: "" }} className="transition-colors hover:text-foreground">Ledger</Link>
+          <Link to="/approvals" className="transition-colors hover:text-foreground">Approvals</Link>
+          {workspace.currentUser.isAdministrator && <Link to="/team" className="transition-colors hover:text-foreground">Team</Link>}
+          <button onClick={onNewRecord} className="transition-colors hover:text-foreground">New record</button>
+          <Link to="/auth" className="transition-colors hover:text-foreground">Account</Link>
         </nav>
         <SearchField value={q} onChange={onQuery} onClear={onClear} tone="light" className="mt-9 w-full max-w-xl" />
         <p className="mt-6 font-display text-lg italic text-muted-foreground">Making work lighter</p>
@@ -115,12 +126,16 @@ function Landing({ q, onQuery, onClear }: SearchProps) {
 
 function Results({ q, id, tab, onQuery, onClear }: SearchProps & { id: string; tab: Search["tab"] }) {
   const navigate = useNavigate({ from: "/" });
-  const results = searchRecords(q);
+  const workspace = useWorkspace();
+  const [editing, setEditing] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const nodeMap = new Map(workspace.nodes.map((record) => [record.id, record]));
+  const results = searchRecords(q, workspace.nodes);
   const node = results.find((record) => record.id === id) ?? results[0];
   const bestId = node?.id ?? "";
-  const selected = entities.find((e) => e.id === bestId);
+  const selected = workspace.entities.find((e) => e.id === bestId);
   const open = (nid: string) => {
-    const record = graph.nodes.get(nid);
+    const record = nodeMap.get(nid);
     if (!record) return;
     return navigate({ search: { q: record.name, id: nid, tab: "overview" } });
   };
@@ -130,11 +145,7 @@ function Results({ q, id, tab, onQuery, onClear }: SearchProps & { id: string; t
     <div className="min-h-screen bg-background">
       <header className="border-b border-border bg-ink text-ink-foreground">
         <div className="mx-auto max-w-7xl px-5 py-5">
-          <div className="flex flex-wrap items-baseline gap-3">
-            <button onClick={onClear} className="font-display text-2xl hover:text-brass">Lighter</button>
-            <span className="text-xs uppercase tracking-[0.2em] text-ink-foreground/60">Fiduciary</span>
-            <nav className="ml-auto flex flex-wrap gap-x-4 gap-y-2 text-sm"><Link to="/" search={{ q: "", id: "", tab: "overview" as const }} className="text-ink-foreground/70 hover:text-brass">Search</Link><Link to="/dashboard" className="text-ink-foreground/70 hover:text-brass">Dashboard</Link><Link to="/documents" search={{ q: "", cat: "", tag: "" }} className="text-ink-foreground/70 hover:text-brass">Documents</Link><Link to="/cdd" search={{ view: "all", q: "" }} className="text-ink-foreground/70 hover:text-brass">CDD</Link><Link to="/ledger" search={{ q: "", entity: "" }} className="text-ink-foreground/70 hover:text-brass">Ledger</Link></nav>
-          </div>
+          <WorkspaceNav active="Search" onNewRecord={() => setCreating(true)} />
           <SearchField value={q} onChange={onQuery} onClear={onClear} tone="dark" className="mt-4" />
         </div>
       </header>
@@ -159,13 +170,16 @@ function Results({ q, id, tab, onQuery, onClear }: SearchProps & { id: string; t
         {node ? (
           <div key={`${node.id}:${q}`} className="space-y-3">
             <div role="tablist" className="flex gap-1 border-b border-border">
-              {([{ id: "overview", label: "Overview" }, { id: "compliance", label: "Compliance" }, { id: "map", label: "Relationship map" }] as const).map((t) => (
+              {([{ id: "overview", label: "Overview" }, { id: "compliance", label: "Compliance" }, { id: "map", label: "Relationship map" }, { id: "history", label: "Entity History" }] as const).map((t) => (
                 <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)} className={`-mb-px border-b-2 px-4 py-2 text-sm ${tab === t.id ? "border-brass text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}>{t.label}</button>
               ))}
+              <Button variant="outline" size="sm" className="ml-auto mb-1" onClick={() => setEditing(true)}>Edit record</Button>
             </div>
-            {tab === "map" ? <ClientOnly fallback={<div className="flex h-[520px] items-center justify-center rounded-xl border border-border bg-card text-sm text-muted-foreground">Preparing relationship map…</div>}><RelationshipMap recordId={node.id} onOpenRecord={open} /></ClientOnly> : tab === "compliance" ? <ComplianceTab id={node.id} name={node.name} kind={node.kind} /> : selected ? <Summary e={selected} open={open} onCompliance={() => setTab("compliance")} /> : <NodeSummary n={node} open={open} onCompliance={() => setTab("compliance")} />}
+            {tab === "history" ? <EntityHistory entityId={node.id} /> : tab === "map" ? <ClientOnly fallback={<div className="flex h-[520px] items-center justify-center rounded-xl border border-border bg-card text-sm text-muted-foreground">Preparing relationship map…</div>}><RelationshipMap recordId={node.id} nodes={workspace.nodes} relationships={workspace.relationships} onOpenRecord={open} /></ClientOnly> : tab === "compliance" ? <ComplianceTab id={node.id} name={node.name} kind={node.kind} /> : selected ? <Summary e={selected} open={open} onCompliance={() => setTab("compliance")} /> : <NodeSummary n={node} open={open} onCompliance={() => setTab("compliance")} />}
           </div>
         ) : null}
+        <EntityEditor open={editing && Boolean(node)} onOpenChange={setEditing} node={node} entity={selected} />
+        <EntityEditor open={creating} onOpenChange={setCreating} />
       </main>
     </div>
   );
@@ -195,7 +209,8 @@ function People({ list }: { list?: Party[] | undefined }) {
 }
 
 function Relationships({ id, open }: { id: string; open: (id: string) => void }) {
-  const rels = relationshipsFor(id);
+  const workspace = useWorkspace();
+  const rels = relationshipsFor(id, new Map(workspace.nodes.map((node) => [node.id, node])), workspace.relationships);
   return (
     <Card title={`Relationships (${rels.length})`}>
       {rels.length === 0 ? <p className="text-sm text-muted-foreground">None recorded</p> : (
@@ -236,7 +251,8 @@ function RelatedRecords({ id, open, children }: { id: string; open: (id: string)
 }
 
 function LinkedOverview({ id, open }: { id: string; open: (id: string) => void }) {
-  const linked = relationshipsFor(id).map((r) => entities.find((e) => e.id === r.other.id)).filter((e): e is Entity => !!e);
+  const workspace = useWorkspace();
+  const linked = relationshipsFor(id, new Map(workspace.nodes.map((node) => [node.id, node])), workspace.relationships).map((r) => workspace.entities.find((e) => e.id === r.other.id)).filter((e): e is Entity => !!e);
   const uniq = [...new Map(linked.map((e) => [e.id, e])).values()];
   if (!uniq.length) return null;
   const actions = uniq.flatMap((e) => e.actions.map((a) => ({ ...a, on: e.name })));
@@ -354,7 +370,8 @@ function TrustSummary({ e, open, onCompliance }: { e: Entity; open: (id: string)
     { title: "Beneficiaries", list: e.beneficiaries ?? [] },
     { title: "Trustees", list: e.trustees ?? [] },
   ];
-  const relationships = relationshipsFor(e.id);
+  const workspace = useWorkspace();
+  const relationships = relationshipsFor(e.id, new Map(workspace.nodes.map((node) => [node.id, node])), workspace.relationships);
   return (
     <article className="mx-auto w-full max-w-4xl text-foreground">
       <header className="border-b border-border pt-3 pb-6">
