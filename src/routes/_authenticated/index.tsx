@@ -404,15 +404,21 @@ function TrustSummary({ e, open, onCompliance }: { e: Entity; open: (id: string)
         {e.actions.length ? <ul className="divide-y divide-border">
           {e.actions.map((action) => <li key={action.title} className="flex flex-wrap items-baseline justify-between gap-x-5 gap-y-1 py-3 text-sm">
             <span className="min-w-0 flex-1 basis-64 break-words">{action.title}</span>
-            <span className="text-xs text-muted-foreground">Due {fmt(action.due)}</span>
+            <div className="flex items-center gap-2 shrink-0">
+              <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${riskClass[action.priority]}`}>{action.priority}</span>
+              <span className="text-xs text-muted-foreground">Due {fmt(action.due)}</span>
+            </div>
           </li>)}
         </ul> : <p className="py-2 text-sm text-muted-foreground">No outstanding actions</p>}
       </section>
 
       <section className="border-b border-border py-5">
-        <h3 className="mb-2 text-sm font-semibold">Key Documents</h3>
+        <h3 className="mb-2 text-sm font-semibold">Recent Documents</h3>
         {e.documents.length ? <ul className="divide-y divide-border">
-          {e.documents.map((document) => <li key={document.name} className="py-3 text-sm">{document.name}</li>)}
+          {e.documents.map((document) => <li key={document.name} className="flex justify-between gap-3 py-3 text-sm">
+            <span className="text-foreground">{document.name} <span className="text-xs text-muted-foreground">· {document.kind}</span></span>
+            <span className="shrink-0 text-xs text-muted-foreground">{fmt(document.date)}</span>
+          </li>)}
         </ul> : <p className="py-2 text-sm text-muted-foreground">No documents recorded</p>}
       </section>
 
