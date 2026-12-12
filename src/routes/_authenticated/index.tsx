@@ -306,23 +306,16 @@ function ConnectionsFromParty({ partyId, open }: { partyId: string; open: (id: s
   const relevance = (entity as any)?.relevance;
   const from = (entity as any)?.connectionFrom;
   return (
-    <section className="rounded-lg border-2 border-brass/40 bg-card p-5">
-      <div className="mb-3 flex items-baseline justify-between">
-        <h3 className="font-display text-xl">Connected to</h3>
-        <span className="rounded bg-brass/15 px-2 py-0.5 text-xs font-semibold text-brass">{nature}</span>
-      </div>
-      {relevance && <p className="mb-4 text-sm text-muted-foreground">{relevance}</p>}
-      <ul className="space-y-2">
+    <section className="rounded-lg border border-border bg-card p-5">
+      <h3 className="mb-3 font-display text-xl">Connected to</h3>
+      <ul className="divide-y divide-border">
         {conns.map((c) => {
           const node = nodeMap.get(c.id);
           return (
             <li key={c.id}>
-              <button onClick={() => node && open(node.id)} className="flex w-full items-center justify-between gap-3 rounded-md border border-border bg-background px-4 py-3 text-left hover:border-brass">
-                <div>
-                  <p className="font-medium text-foreground">{c.name || node?.name || c.id}</p>
-                  <p className="text-xs text-muted-foreground">{node?.kind}{from ? ` · since ${from}` : ""}</p>
-                </div>
-                <span className="text-xs text-brass">Open →</span>
+              <button onClick={() => node && open(node.id)} className="flex w-full items-center justify-between gap-4 py-3 text-left hover:text-brass">
+                <span className="font-medium">{c.name || node?.name || c.id}</span>
+                <span className="text-sm text-muted-foreground">{nature}{relevance ? ` · ${relevance}` : ""}</span>
               </button>
             </li>
           );
