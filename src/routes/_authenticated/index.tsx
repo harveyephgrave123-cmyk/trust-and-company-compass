@@ -302,16 +302,28 @@ function ConnectionsFromParty({ partyId, open }: { partyId: string; open: (id: s
   const conns = (entity as any)?.connections as { id: string; name: string }[] | undefined;
   if (!conns?.length) return null;
   const nodeMap = new Map(workspace.nodes.map((n) => [n.id, n]));
+  const nature = (entity as any)?.connectionNature || "Connected";
+  const relevance = (entity as any)?.relevance;
+  const from = (entity as any)?.connectionFrom;
   return (
-    <section className="border-b border-border py-5">
-      <h3 className="mb-2 text-sm font-semibold">Connected to</h3>
-      <ul className="divide-y divide-border">
+    <section className="rounded-lg border-2 border-brass/40 bg-card p-5">
+      <div className="mb-3 flex items-baseline justify-between">
+        <h3 className="font-display text-xl">Connected to</h3>
+        <span className="rounded bg-brass/15 px-2 py-0.5 text-xs font-semibold text-brass">{nature}</span>
+      </div>
+      {relevance && <p className="mb-4 text-sm text-muted-foreground">{relevance}</p>}
+      <ul className="space-y-2">
         {conns.map((c) => {
           const node = nodeMap.get(c.id);
           return (
-            <li key={c.id} className="flex items-center justify-between gap-3 py-2 text-sm">
-              <button onClick={() => node && open(node.id)} className="text-left font-medium hover:text-brass">{c.name || node?.name || c.id}</button>
-              <span className="text-xs text-muted-foreground">{node?.kind}</span>
+            <li key={c.id}>
+              <button onClick={() => node && open(node.id)} className="flex w-full items-center justify-between gap-3 rounded-md border border-border bg-background px-4 py-3 text-left hover:border-brass">
+                <div>
+                  <p className="font-medium text-foreground">{c.name || node?.name || c.id}</p>
+                  <p className="text-xs text-muted-foreground">{node?.kind}{from ? ` · since ${from}` : ""}</p>
+                </div>
+                <span className="text-xs text-brass">Open →</span>
+              </button>
             </li>
           );
         })}
