@@ -12,7 +12,7 @@ import type { Entity } from "@/lib/entities";
 import type { NodeKind, RecordNode } from "@/lib/relationships";
 import { changedFields, recordFromNode, validateRecord } from "@/lib/record-editing";
 import { submitEntityChange } from "@/lib/workspace.functions";
-import { useWorkspace } from "@/lib/workspace-query";
+import { useWorkspace, workspaceQueryOptions } from "@/lib/workspace-query";
 
 const kinds: NodeKind[] = ["Trust", "Company", "Foundation", "Partnership", "Individual", "ConnectedParty"];
 const fieldLabels: Record<string, string> = { name: "Name", ref: "Reference", detail: "Summary", jurisdiction: "Jurisdiction", status: "Status", administrator: "Administrator" };
