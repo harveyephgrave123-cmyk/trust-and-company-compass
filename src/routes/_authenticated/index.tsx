@@ -277,18 +277,21 @@ function ConnectedThirdParties({ entityId, open }: { entityId: string; open: (id
     })
     .filter((x) => x.other);
   const all = [...fromRels, ...fromData].filter((x, i, arr) => x.other && arr.findIndex((y) => y.other!.id === x.other!.id) === i);
-  if (!all.length) return null;
   return (
     <section className="border-b border-border py-5">
       <h3 className="mb-2 text-sm font-semibold">Connected third parties</h3>
-      <ul className="divide-y divide-border">
-        {all.map((item) => (
-          <li key={item.other!.id} className="flex items-center justify-between gap-3 py-2 text-sm">
-            <button onClick={() => open(item.other!.id)} className="text-left font-medium hover:text-brass">{item.other!.name}</button>
-            <span className="text-xs text-muted-foreground">{item.role || "Connected"}{item.detail ? ` · ${item.detail}` : ""}</span>
-          </li>
-        ))}
-      </ul>
+      {all.length === 0 ? (
+        <p className="text-sm text-muted-foreground">None linked</p>
+      ) : (
+        <ul className="divide-y divide-border">
+          {all.map((item) => (
+            <li key={item.other!.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+              <button onClick={() => open(item.other!.id)} className="text-left font-medium hover:text-brass">{item.other!.name}</button>
+              <span className="text-xs text-muted-foreground">{item.role || "Connected"}{item.detail ? ` · ${item.detail}` : ""}</span>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }
