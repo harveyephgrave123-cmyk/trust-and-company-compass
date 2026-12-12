@@ -76,7 +76,7 @@ export function EntityEditor({ open, onOpenChange, node, entity }: { open: boole
     if (!Object.keys(changes).length) { toast.error("No fields have changed"); return; }
     setSaving(true);
     try {
-      await submit({ data: { entityId: node?.id ?? crypto.randomUUID(), operation: node ? "update" : "create", changes, reason: reason.trim() } });
+      await submit({ data: { entityId: node?.id ?? crypto.randomUUID(), operation: node ? "update" : "create", changes, reason: isGod ? (reason.trim() || "Applied by God") : reason.trim() } });
       await queryClient.invalidateQueries({ queryKey: workspaceQueryOptions.queryKey });
       toast.success(node ? "Change submitted for approval" : "New record submitted for approval");
       onOpenChange(false);
