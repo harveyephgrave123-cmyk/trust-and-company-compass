@@ -17,18 +17,19 @@ import { useWorkspace } from "@/lib/workspace-query";
 const kinds: NodeKind[] = ["Trust", "Company", "Foundation", "Partnership", "Individual"];
 const fieldLabels: Record<string, string> = { name: "Name", ref: "Reference", detail: "Summary", jurisdiction: "Jurisdiction", status: "Status", administrator: "Administrator" };
 
-function PartyList({ label, value, onChange }: { label: string; value: { name: string; role: string; detail?: string }[]; onChange: (v: { name: string; role: string; detail?: string }[]) => void }) {
-  const add = () => onChange([...value, { name: "", role: label.slice(0, -1), detail: "" }]);
-  const update = (i: number, patch: Partial<{ name: string; role: string; detail?: string }>) => onChange(value.map((p, idx) => idx === i ? { ...p, ...patch } : p));
+function PartyList({ label, value, onChange }: { label: string; value: { name: string; role: string; detail?: string; from?: string }[]; onChange: (v: { name: string; role: string; detail?: string; from?: string }[]) => void }) {
+  const add = () => onChange([...value, { name: "", role: label.slice(0, -1), detail: "", from: "" }]);
+  const update = (i: number, patch: Partial<{ name: string; role: string; detail?: string; from?: string }>) => onChange(value.map((p, idx) => idx === i ? { ...p, ...patch } : p));
   const remove = (i: number) => onChange(value.filter((_, idx) => idx !== i));
   return (
     <div className="space-y-2 sm:col-span-2">
       <div className="flex items-center justify-between"><Label>{label}</Label><Button type="button" variant="outline" size="sm" onClick={add}>Add</Button></div>
       {value.length === 0 && <p className="text-xs text-muted-foreground">None yet</p>}
       {value.map((party, i) => (
-        <div key={i} className="grid grid-cols-[1fr_1fr_auto] gap-2">
+        <div key={i} className="grid grid-cols-[1fr_1fr_auto_auto] gap-2">
           <Input placeholder="Name" value={party.name} onChange={(e) => update(i, { name: e.target.value })} />
           <Input placeholder="Role / detail" value={party.detail ?? party.role} onChange={(e) => update(i, { detail: e.target.value })} />
+          <Input type="date" aria-label="Date became" value={party.from ?? ""} onChange={(e) => update(i, { from: e.target.value })} title="Date they became this" />
           <Button type="button" variant="ghost" size="sm" onClick={() => remove(i)}>Remove</Button>
         </div>
       ))}
