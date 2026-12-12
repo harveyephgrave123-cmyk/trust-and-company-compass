@@ -59,7 +59,8 @@ function Index() {
     navigate({ search: () => ({ q: "", id: "", tab: "overview" as const }), replace: true });
 
   const [creating, setCreating] = useState(false);
-  // Empty search shows every entity
+  // Restore original landing look; empty search lists every entity underneath
+  if (!q.trim()) return <><Landing q={q} onQuery={onQuery} onClear={onClear} onNewRecord={() => setCreating(true)} /><EntityEditor open={creating} onOpenChange={setCreating} /></>;
   return <Results q={q} id={id} tab={tab} onQuery={onQuery} onClear={onClear} />;
 }
 
@@ -103,9 +104,11 @@ function SearchField({ value, onChange, onClear, tone, className = "" }: {
 
 function Landing({ q, onQuery, onClear, onNewRecord }: SearchProps & { onNewRecord: () => void }) {
   const workspace = useWorkspace();
+  const all = searchRecords("", workspace.nodes);
+  const navigate = useNavigate({ from: "/" });
   return (
     <div className="flex min-h-screen flex-col bg-background">
-      <main className="flex flex-1 flex-col items-center justify-center px-5">
+      <main className="flex flex-1 flex-col items-center px-5 pt-16 pb-10">
         <h1 className="font-display text-5xl tracking-tight text-foreground sm:text-6xl">Lighter</h1>
         <nav className="mt-3 flex flex-wrap justify-center gap-x-6 gap-y-2 text-xs text-muted-foreground">
           <Link to="/dashboard" className="transition-colors hover:text-foreground">Dashboard</Link>
@@ -119,6 +122,25 @@ function Landing({ q, onQuery, onClear, onNewRecord }: SearchProps & { onNewReco
         </nav>
         <SearchField value={q} onChange={onQuery} onClear={onClear} tone="light" className="mt-9 w-full max-w-xl" />
         <p className="mt-6 font-display text-lg italic text-muted-foreground">Making work lighter</p>
+
+        <section className="mt-12 w-full max-w-3xl">
+          <p className="mb-3 text-xs uppercase tracking-widest text-muted-foreground">{all.length} records</p>
+          <ul className="divide-y divide-border rounded-lg border border-border bg-card">
+            {all.map((record) => (
+              <li key={record.id}>
+                <button
+                  onClick={() => navigate({ search: { q: record.name, id: record.id, tab: "overview" } })}
+                  className="flex w-full items-center justify-between gap-4 px-4 py-3 text-left hover:bg-muted/50"
+                >
+                  <div className="min-w-0">
+                    <p className="font-medium text-foreground">{record.name}</p>
+                    <p className="text-xs text-muted-foreground">{record.kind} · {record.ref}</p>
+                  </div>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
       </main>
     </div>
   );
