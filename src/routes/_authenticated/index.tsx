@@ -313,9 +313,9 @@ function ConnectionsFromParty({ partyId, open }: { partyId: string; open: (id: s
           const node = nodeMap.get(c.id);
           return (
             <li key={c.id}>
-              <button onClick={() => node && open(node.id)} className="flex w-full items-center justify-between gap-4 py-3 text-left hover:text-brass">
-                <span className="font-medium">{c.name || node?.name || c.id}</span>
-                <span className="text-sm text-muted-foreground">{nature}{relevance ? ` · ${relevance}` : ""}</span>
+              <button onClick={() => node && open(node.id)} className="block w-full py-3 text-left hover:text-brass">
+                <p className="font-medium">{c.name || node?.name || c.id}</p>
+                <p className="text-sm text-muted-foreground">{nature}{relevance ? ` · ${relevance}` : ""}</p>
               </button>
             </li>
           );
