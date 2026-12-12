@@ -29,9 +29,25 @@ function ChangeCard({ change }: { change: ChangeRequest }) {
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
   const own = change.submittedBy === workspace.currentUser.id;
-  const canReview = workspace.currentUser.canReview && !own && change.status === "pending";
-  const target = workspace.nodes.find((node) => node.id === change.entityId)?.name ?? change.entityId ?? "New record";
+  const canReview = (workspace.currentUser.canReview || workspace.currentUser.isGod) && change.status === "pending" && (!own || workspace.currentUser.isGod);
+  const target = workspace.nodes.find((node) => node.id === change.entityId)?.name
+    ?? (change.proposedData["name"] as string)
+    ?? "New record";
   const fields = workspace.audit.filter((entry) => entry.changeRequestId === change.id && entry.eventType !== "approval_completed");
+
+  const pretty = (value: string | null) => {
+    if (!value || value === "—") return "—";
+    try {
+      const parsed = JSON.parse(value);
+      if (Array.isArray(parsed)) {
+        return parsed.map((item) => typeof item === "object" && item ? (item.name || item.id || JSON.stringify(item)) : String(item)).join(", ") || "—";
+      }
+      if (typeof parsed === "object") return parsed.name || JSON.stringify(parsed);
+    } catch { /* plain string */ }
+    return value;
+  };
+
+  const label = (key: string) => key.replace(/([A-Z])/g, " $1").replace(/^./, (s) => s.toUpperCase()).replace("Id", "").trim();
 
   const decide = async (decision: "approved" | "rejected") => {
     setBusy(true);
@@ -53,8 +69,10 @@ function ChangeCard({ change }: { change: ChangeRequest }) {
       <p className="mt-4 border-l-2 border-brass pl-3 text-sm"><span className="text-muted-foreground">Reason:</span> {change.reason}</p>
       <div className="mt-4 space-y-2">
         {fields.filter((entry, index, all) => all.findIndex((item) => item.fieldName === entry.fieldName && item.oldValue === entry.oldValue && item.newValue === entry.newValue) === index).map((entry) => (
-          <div key={entry.id} className="grid gap-2 rounded-md bg-background p-3 text-sm sm:grid-cols-[140px_minmax(0,1fr)_minmax(0,1fr)]">
-            <p className="font-medium">{entry.fieldName}</p><p className="break-words text-muted-foreground"><span className="mr-2 text-[10px] uppercase">Old</span>{entry.oldValue ?? "—"}</p><p className="break-words"><span className="mr-2 text-[10px] uppercase text-muted-foreground">New</span>{entry.newValue ?? "—"}</p>
+          <div key={entry.id} className="grid gap-2 rounded-md bg-background p-3 text-sm sm:grid-cols-[160px_minmax(0,1fr)_minmax(0,1fr)]">
+            <p className="font-medium text-foreground">{label(entry.fieldName)}</p>
+            <p className="break-words text-muted-foreground"><span className="mr-2 text-[10px] uppercase">Old</span>{pretty(entry.oldValue)}</p>
+            <p className="break-words"><span className="mr-2 text-[10px] uppercase text-muted-foreground">New</span>{pretty(entry.newValue)}</p>
           </div>
         ))}
       </div>
