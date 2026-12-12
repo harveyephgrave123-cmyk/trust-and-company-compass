@@ -1,6 +1,6 @@
 import { entities, type Entity } from "./entities";
 
-export type NodeKind = "Individual" | "Trust" | "Company" | "Foundation" | "Partnership";
+export type NodeKind = "Individual" | "Trust" | "Company" | "Foundation" | "Partnership" | "ConnectedParty";
 export interface RecordNode { id: string; name: string; kind: NodeKind; ref: string; detail: string }
 export interface Relationship { from: string; to: string; role: string; detail?: string }
 

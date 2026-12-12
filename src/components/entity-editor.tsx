@@ -14,7 +14,7 @@ import { changedFields, recordFromNode, validateRecord } from "@/lib/record-edit
 import { submitEntityChange } from "@/lib/workspace.functions";
 import { useWorkspace } from "@/lib/workspace-query";
 
-const kinds: NodeKind[] = ["Trust", "Company", "Foundation", "Partnership", "Individual"];
+const kinds: NodeKind[] = ["Trust", "Company", "Foundation", "Partnership", "Individual", "ConnectedParty"];
 const fieldLabels: Record<string, string> = { name: "Name", ref: "Reference", detail: "Summary", jurisdiction: "Jurisdiction", status: "Status", administrator: "Administrator" };
 
 function PartyList({ label, value, onChange }: { label: string; value: { name: string; role: string; detail?: string; from?: string }[]; onChange: (v: { name: string; role: string; detail?: string; from?: string }[]) => void }) {
@@ -93,7 +93,7 @@ export function EntityEditor({ open, onOpenChange, node, entity }: { open: boole
         <form id="entity-editor-form" onSubmit={save} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2 sm:col-span-2"><Label htmlFor="record-name">Name</Label><Input id="record-name" value={String(form["name"] ?? "")} onChange={(event) => set("name", event.target.value)} autoFocus /></div>
-            <div className="space-y-2"><Label>Record type</Label><Select value={kind} onValueChange={(value) => set("kind", value)} disabled={Boolean(node)}><SelectTrigger aria-label="Record type"><SelectValue /></SelectTrigger><SelectContent>{kinds.map((item) => <SelectItem key={item} value={item}>{item}</SelectItem>)}</SelectContent></Select></div>
+            <div className="space-y-2"><Label>Record type</Label><Select value={kind} onValueChange={(value) => set("kind", value)} disabled={Boolean(node)}><SelectTrigger aria-label="Record type"><SelectValue /></SelectTrigger><SelectContent>{kinds.map((item) => <SelectItem key={item} value={item}>{item === "ConnectedParty" ? "Connected third party" : item}</SelectItem>)}</SelectContent></Select></div>
             <div className="space-y-2"><Label htmlFor="record-ref">Reference</Label><Input id="record-ref" value={String(form["ref"] ?? "")} onChange={(event) => set("ref", event.target.value)} placeholder={kind === "Individual" ? "—" : "TR-00001"} /></div>
             {Object.entries(fieldLabels).filter(([key]) => !["name", "ref"].includes(key) && (kind !== "Individual" || key === "detail")).map(([key, label]) => (
               <div key={key} className={`space-y-2 ${key === "detail" ? "sm:col-span-2" : ""}`}><Label htmlFor={`record-${key}`}>{label}</Label><Input id={`record-${key}`} value={String(form[key] ?? "")} onChange={(event) => set(key, event.target.value)} /></div>
@@ -130,6 +130,15 @@ export function EntityEditor({ open, onOpenChange, node, entity }: { open: boole
               <div className="space-y-2"><Label>Established / formed</Label><Input type="date" value={String(form["established"] ?? "")} onChange={(e) => set("established", e.target.value)} /></div>
               <div className="space-y-2 sm:col-span-2"><Label>Purpose</Label><Input value={String(form["purpose"] ?? "")} onChange={(e) => set("purpose", e.target.value)} /></div>
               <PartyList label="Key parties" value={(form["parties"] as any[]) ?? []} onChange={(v) => set("parties", v)} />
+            </>}
+
+            {kind === "ConnectedParty" && <>
+              <div className="space-y-2"><Label>Type</Label><Select value={String(form["partyType"] ?? "Firm")} onValueChange={(v) => set("partyType", v)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="Firm">Firm</SelectItem><SelectItem value="Individual">Individual</SelectItem></SelectContent></Select></div>
+              <div className="space-y-2"><Label>Connection to</Label><Input value={String(form["connectionTo"] ?? "")} onChange={(e) => set("connectionTo", e.target.value)} placeholder="Entity or person they are connected to" /></div>
+              <div className="space-y-2 sm:col-span-2"><Label>Nature of connection</Label><Input value={String(form["connectionNature"] ?? "")} onChange={(e) => set("connectionNature", e.target.value)} placeholder="Advisor, introducer, related party, counterparty…" /></div>
+              <div className="space-y-2 sm:col-span-2"><Label>Relevance</Label><Textarea value={String(form["relevance"] ?? "")} onChange={(e) => set("relevance", e.target.value)} placeholder="Why this party is relevant to us even though we do not administer them" /></div>
+              <div className="space-y-2"><Label>Date connection established</Label><Input type="date" value={String(form["connectionFrom"] ?? "")} onChange={(e) => set("connectionFrom", e.target.value)} /></div>
+              <div className="space-y-2"><Label>Jurisdiction</Label><Input value={String(form["jurisdiction"] ?? "")} onChange={(e) => set("jurisdiction", e.target.value)} /></div>
             </>}
           </div>
           {isGod ? null : <div className="space-y-2"><Label htmlFor="change-reason">Reason for change</Label><Textarea id="change-reason" value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Why is this change needed?" required /></div>}
