@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import type { Entity } from "@/lib/entities";
 import type { NodeKind, RecordNode } from "@/lib/relationships";
 import { changedFields, recordFromNode, validateRecord } from "@/lib/record-editing";
-import { submitEntityChange } from "@/lib/workspace.functions";
+import { submitEntityChange, reviewChange } from "@/lib/workspace.functions";
 import { useWorkspace, workspaceQueryOptions } from "@/lib/workspace-query";
 
 const kinds: NodeKind[] = ["Trust", "Company", "Foundation", "Partnership", "Individual", "ConnectedParty"];
@@ -42,6 +42,7 @@ export function EntityEditor({ open, onOpenChange, node, entity }: { open: boole
   const [reason, setReason] = useState("");
   const [saving, setSaving] = useState(false);
   const submit = useServerFn(submitEntityChange);
+  const review = useServerFn(reviewChange);
   const queryClient = useQueryClient();
   const workspace = useWorkspace();
   const isGod = workspace.currentUser.isGod;
@@ -76,7 +77,10 @@ export function EntityEditor({ open, onOpenChange, node, entity }: { open: boole
     if (!Object.keys(changes).length) { toast.error("No fields have changed"); return; }
     setSaving(true);
     try {
-      await submit({ data: { entityId: node?.id ?? crypto.randomUUID(), operation: node ? "update" : "create", changes, reason: isGod ? (reason.trim() || "Applied by God") : reason.trim() } });
+      const result = await submit({ data: { entityId: node?.id ?? crypto.randomUUID(), operation: node ? "update" : "create", changes, reason: isGod ? (reason.trim() || "Applied by God") : reason.trim() } });
+      if (isGod && result?.id) {
+        await review({ data: { changeId: result.id, decision: "approved" } });
+      }
       await queryClient.invalidateQueries({ queryKey: workspaceQueryOptions.queryKey });
       toast.success(node ? "Change submitted for approval" : "New record submitted for approval");
       onOpenChange(false);
