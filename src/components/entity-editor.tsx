@@ -68,6 +68,10 @@ export function EntityEditor({ open, onOpenChange, node, entity }: { open: boole
     const before = { ...recordFromNode(node), ...(entity ? { jurisdiction: entity.jurisdiction, status: entity.status, risk: entity.risk, administrator: entity.administrator } : {}) };
     const after: Record<string, unknown> = { ...form };
     if (kind !== "Individual" && kind !== "Partnership") after["type"] = kind;
+    if (!node && !after["ref"]) {
+      const prefix = kind === "Trust" ? "TR" : kind === "Company" ? "CO" : kind === "Foundation" ? "FD" : kind === "Partnership" ? "LP" : kind === "ConnectedParty" ? "CP" : "ID";
+      after["ref"] = `${prefix}-${Date.now().toString().slice(-6)}`;
+    }
     const changes = node ? changedFields(before, after) : after;
     if (!Object.keys(changes).length) { toast.error("No fields have changed"); return; }
     setSaving(true);
@@ -94,7 +98,7 @@ export function EntityEditor({ open, onOpenChange, node, entity }: { open: boole
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2 sm:col-span-2"><Label htmlFor="record-name">Name</Label><Input id="record-name" value={String(form["name"] ?? "")} onChange={(event) => set("name", event.target.value)} autoFocus /></div>
             <div className="space-y-2"><Label>Record type</Label><Select value={kind} onValueChange={(value) => set("kind", value)} disabled={Boolean(node)}><SelectTrigger aria-label="Record type"><SelectValue /></SelectTrigger><SelectContent>{kinds.map((item) => <SelectItem key={item} value={item}>{item === "ConnectedParty" ? "Connected third party" : item}</SelectItem>)}</SelectContent></Select></div>
-            <div className="space-y-2"><Label htmlFor="record-ref">Reference</Label><Input id="record-ref" value={String(form["ref"] ?? "")} onChange={(event) => set("ref", event.target.value)} placeholder={kind === "Individual" ? "—" : "TR-00001"} /></div>
+            <div className="space-y-2"><Label>Reference</Label><Input value={node ? String(form["ref"] ?? "") : "Assigned automatically"} disabled className="bg-muted" /></div>
             {Object.entries(fieldLabels).filter(([key]) => !["name", "ref"].includes(key) && (kind !== "Individual" || key === "detail")).map(([key, label]) => (
               <div key={key} className={`space-y-2 ${key === "detail" ? "sm:col-span-2" : ""}`}><Label htmlFor={`record-${key}`}>{label}</Label><Input id={`record-${key}`} value={String(form[key] ?? "")} onChange={(event) => set(key, event.target.value)} /></div>
             ))}
@@ -134,19 +138,27 @@ export function EntityEditor({ open, onOpenChange, node, entity }: { open: boole
 
             {kind === "ConnectedParty" && <>
               <div className="space-y-2"><Label>Type</Label><Select value={String(form["partyType"] ?? "Firm")} onValueChange={(v) => set("partyType", v)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="Firm">Firm</SelectItem><SelectItem value="Individual">Individual</SelectItem></SelectContent></Select></div>
-              <div className="space-y-2 sm:col-span-2"><Label>Connection to</Label>
-                <Select value={String(form["connectionToId"] ?? "")} onValueChange={(id) => {
-                  const record = workspace.nodes.find((n) => n.id === id);
-                  set("connectionToId", id);
-                  set("connectionTo", record?.name ?? "");
-                }}>
-                  <SelectTrigger><SelectValue placeholder="Select an existing record" /></SelectTrigger>
-                  <SelectContent>
-                    {workspace.nodes.filter((n) => n.kind !== "ConnectedParty").map((n) => (
-                      <SelectItem key={n.id} value={n.id}>{n.name} · {n.kind}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+              <div className="space-y-2 sm:col-span-2">
+                <div className="flex items-center justify-between"><Label>Connection to</Label><Button type="button" variant="outline" size="sm" onClick={() => set("connections", [...((form["connections"] as any[]) ?? []), { id: "", name: "" }])}>Add connection</Button></div>
+                {((form["connections"] as any[]) ?? []).length === 0 && <p className="text-xs text-muted-foreground">None yet — add as many as needed</p>}
+                {((form["connections"] as { id: string; name: string }[]) ?? []).map((conn, i) => (
+                  <div key={i} className="flex gap-2">
+                    <Select value={conn.id} onValueChange={(id) => {
+                      const record = workspace.nodes.find((n) => n.id === id);
+                      const next = [...((form["connections"] as any[]) ?? [])];
+                      next[i] = { id, name: record?.name ?? "" };
+                      set("connections", next);
+                    }}>
+                      <SelectTrigger className="flex-1"><SelectValue placeholder="Select an existing record" /></SelectTrigger>
+                      <SelectContent>
+                        {workspace.nodes.filter((n) => n.kind !== "ConnectedParty").map((n) => (
+                          <SelectItem key={n.id} value={n.id}>{n.name} · {n.kind}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <Button type="button" variant="ghost" size="sm" onClick={() => set("connections", ((form["connections"] as any[]) ?? []).filter((_, idx) => idx !== i))}>Remove</Button>
+                  </div>
+                ))}
               </div>
               <div className="space-y-2 sm:col-span-2"><Label>Nature of connection</Label><Input value={String(form["connectionNature"] ?? "")} onChange={(e) => set("connectionNature", e.target.value)} placeholder="Advisor, introducer, related party, counterparty…" /></div>
               <div className="space-y-2 sm:col-span-2"><Label>Relevance</Label><Textarea value={String(form["relevance"] ?? "")} onChange={(e) => set("relevance", e.target.value)} placeholder="Why this party is relevant to us even though we do not administer them" /></div>
