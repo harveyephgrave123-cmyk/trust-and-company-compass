@@ -17,6 +17,25 @@ import { useWorkspace } from "@/lib/workspace-query";
 const kinds: NodeKind[] = ["Trust", "Company", "Foundation", "Partnership", "Individual"];
 const fieldLabels: Record<string, string> = { name: "Name", ref: "Reference", detail: "Summary", jurisdiction: "Jurisdiction", status: "Status", administrator: "Administrator" };
 
+function PartyList({ label, value, onChange }: { label: string; value: { name: string; role: string; detail?: string }[]; onChange: (v: { name: string; role: string; detail?: string }[]) => void }) {
+  const add = () => onChange([...value, { name: "", role: label.slice(0, -1), detail: "" }]);
+  const update = (i: number, patch: Partial<{ name: string; role: string; detail?: string }>) => onChange(value.map((p, idx) => idx === i ? { ...p, ...patch } : p));
+  const remove = (i: number) => onChange(value.filter((_, idx) => idx !== i));
+  return (
+    <div className="space-y-2 sm:col-span-2">
+      <div className="flex items-center justify-between"><Label>{label}</Label><Button type="button" variant="outline" size="sm" onClick={add}>Add</Button></div>
+      {value.length === 0 && <p className="text-xs text-muted-foreground">None yet</p>}
+      {value.map((party, i) => (
+        <div key={i} className="grid grid-cols-[1fr_1fr_auto] gap-2">
+          <Input placeholder="Name" value={party.name} onChange={(e) => update(i, { name: e.target.value })} />
+          <Input placeholder="Role / detail" value={party.detail ?? party.role} onChange={(e) => update(i, { detail: e.target.value })} />
+          <Button type="button" variant="ghost" size="sm" onClick={() => remove(i)}>Remove</Button>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function EntityEditor({ open, onOpenChange, node, entity }: { open: boolean; onOpenChange: (open: boolean) => void; node?: RecordNode | undefined; entity?: Entity | undefined }) {
   const [form, setForm] = useState<Record<string, unknown>>({});
   const [reason, setReason] = useState("");
@@ -65,7 +84,7 @@ export function EntityEditor({ open, onOpenChange, node, entity }: { open: boole
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{node ? `Edit ${node.name}` : "Create a record"}</DialogTitle>
           <DialogDescription>{isGod ? "God can apply changes immediately with no approval required." : "Nothing changes in the approved record until another authorised user approves it."}</DialogDescription>
@@ -79,6 +98,38 @@ export function EntityEditor({ open, onOpenChange, node, entity }: { open: boole
               <div key={key} className={`space-y-2 ${key === "detail" ? "sm:col-span-2" : ""}`}><Label htmlFor={`record-${key}`}>{label}</Label><Input id={`record-${key}`} value={String(form[key] ?? "")} onChange={(event) => set(key, event.target.value)} /></div>
             ))}
             {kind !== "Individual" && kind !== "Partnership" && <div className="space-y-2"><Label>Risk rating</Label><Select value={String(form["risk"] ?? "Low")} onValueChange={(value) => set("risk", value)}><SelectTrigger aria-label="Risk rating"><SelectValue /></SelectTrigger><SelectContent>{["Low", "Medium", "High"].map((risk) => <SelectItem key={risk} value={risk}>{risk}</SelectItem>)}</SelectContent></Select></div>}
+
+            {kind === "Trust" && <>
+              <div className="space-y-2"><Label>Date settled</Label><Input type="date" value={String(form["settled"] ?? "")} onChange={(e) => set("settled", e.target.value)} /></div>
+              <div className="space-y-2"><Label>Perpetuity date</Label><Input type="date" value={String(form["perpetuity"] ?? "")} onChange={(e) => set("perpetuity", e.target.value)} /></div>
+              <div className="space-y-2 sm:col-span-2"><Label>Purpose / type of trust</Label><Input value={String(form["purpose"] ?? "")} onChange={(e) => set("purpose", e.target.value)} placeholder="Discretionary family trust, charitable, etc." /></div>
+              <PartyList label="Settlor" value={(form["settlor"] as any[]) ?? []} onChange={(v) => set("settlor", v)} />
+              <PartyList label="Trustees" value={(form["trustees"] as any[]) ?? []} onChange={(v) => set("trustees", v)} />
+              <PartyList label="Beneficiaries" value={(form["beneficiaries"] as any[]) ?? []} onChange={(v) => set("beneficiaries", v)} />
+            </>}
+
+            {kind === "Company" && <>
+              <div className="space-y-2"><Label>Incorporation date</Label><Input type="date" value={String(form["incorporated"] ?? "")} onChange={(e) => set("incorporated", e.target.value)} /></div>
+              <div className="space-y-2"><Label>Company number</Label><Input value={String(form["companyNumber"] ?? "")} onChange={(e) => set("companyNumber", e.target.value)} /></div>
+              <div className="space-y-2 sm:col-span-2"><Label>Registered office</Label><Input value={String(form["registeredOffice"] ?? "")} onChange={(e) => set("registeredOffice", e.target.value)} /></div>
+              <PartyList label="Directors" value={(form["directors"] as any[]) ?? []} onChange={(v) => set("directors", v)} />
+              <PartyList label="Shareholders" value={(form["shareholders"] as any[]) ?? []} onChange={(v) => set("shareholders", v)} />
+              <PartyList label="Beneficial owners" value={(form["ubos"] as any[]) ?? []} onChange={(v) => set("ubos", v)} />
+            </>}
+
+            {kind === "Individual" && <>
+              <div className="space-y-2"><Label>Date of birth</Label><Input type="date" value={String(form["dob"] ?? "")} onChange={(e) => set("dob", e.target.value)} /></div>
+              <div className="space-y-2"><Label>Nationality</Label><Input value={String(form["nationality"] ?? "")} onChange={(e) => set("nationality", e.target.value)} /></div>
+              <div className="space-y-2 sm:col-span-2"><Label>Address</Label><Input value={String(form["address"] ?? "")} onChange={(e) => set("address", e.target.value)} /></div>
+              <div className="space-y-2"><Label>ID type</Label><Input value={String(form["idType"] ?? "")} onChange={(e) => set("idType", e.target.value)} placeholder="Passport, Driving licence…" /></div>
+              <div className="space-y-2"><Label>ID number</Label><Input value={String(form["idNumber"] ?? "")} onChange={(e) => set("idNumber", e.target.value)} /></div>
+            </>}
+
+            {(kind === "Foundation" || kind === "Partnership") && <>
+              <div className="space-y-2"><Label>Established / formed</Label><Input type="date" value={String(form["established"] ?? "")} onChange={(e) => set("established", e.target.value)} /></div>
+              <div className="space-y-2 sm:col-span-2"><Label>Purpose</Label><Input value={String(form["purpose"] ?? "")} onChange={(e) => set("purpose", e.target.value)} /></div>
+              <PartyList label="Key parties" value={(form["parties"] as any[]) ?? []} onChange={(v) => set("parties", v)} />
+            </>}
           </div>
           {isGod ? null : <div className="space-y-2"><Label htmlFor="change-reason">Reason for change</Label><Textarea id="change-reason" value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Why is this change needed?" required /></div>}
           <p className="text-xs text-muted-foreground">{isGod ? "Applied immediately by God." : "Your name, the date and time, every changed field and this reason will be kept permanently in Entity History."}</p>
