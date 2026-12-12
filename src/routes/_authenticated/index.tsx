@@ -543,6 +543,7 @@ function Summary({ e, open, onCompliance }: { e: Entity; open: (id: string) => v
 
       <ComplianceSummary id={e.id} onOpen={onCompliance} />
 
+      <ConnectionsFromParty partyId={e.id} open={open} />
       <ConnectedThirdParties entityId={e.id} open={open} />
       <RelatedRecords id={e.id} open={open}>
       <div className="grid gap-4 md:grid-cols-3">
