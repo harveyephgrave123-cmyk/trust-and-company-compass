@@ -134,7 +134,20 @@ export function EntityEditor({ open, onOpenChange, node, entity }: { open: boole
 
             {kind === "ConnectedParty" && <>
               <div className="space-y-2"><Label>Type</Label><Select value={String(form["partyType"] ?? "Firm")} onValueChange={(v) => set("partyType", v)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="Firm">Firm</SelectItem><SelectItem value="Individual">Individual</SelectItem></SelectContent></Select></div>
-              <div className="space-y-2"><Label>Connection to</Label><Input value={String(form["connectionTo"] ?? "")} onChange={(e) => set("connectionTo", e.target.value)} placeholder="Entity or person they are connected to" /></div>
+              <div className="space-y-2 sm:col-span-2"><Label>Connection to</Label>
+                <Select value={String(form["connectionToId"] ?? "")} onValueChange={(id) => {
+                  const record = workspace.nodes.find((n) => n.id === id);
+                  set("connectionToId", id);
+                  set("connectionTo", record?.name ?? "");
+                }}>
+                  <SelectTrigger><SelectValue placeholder="Select an existing record" /></SelectTrigger>
+                  <SelectContent>
+                    {workspace.nodes.filter((n) => n.kind !== "ConnectedParty").map((n) => (
+                      <SelectItem key={n.id} value={n.id}>{n.name} · {n.kind}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
               <div className="space-y-2 sm:col-span-2"><Label>Nature of connection</Label><Input value={String(form["connectionNature"] ?? "")} onChange={(e) => set("connectionNature", e.target.value)} placeholder="Advisor, introducer, related party, counterparty…" /></div>
               <div className="space-y-2 sm:col-span-2"><Label>Relevance</Label><Textarea value={String(form["relevance"] ?? "")} onChange={(e) => set("relevance", e.target.value)} placeholder="Why this party is relevant to us even though we do not administer them" /></div>
               <div className="space-y-2"><Label>Date connection established</Label><Input type="date" value={String(form["connectionFrom"] ?? "")} onChange={(e) => set("connectionFrom", e.target.value)} /></div>

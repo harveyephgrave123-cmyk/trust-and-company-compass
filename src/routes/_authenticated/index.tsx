@@ -256,6 +256,38 @@ function RelatedRecords({ id, open, children }: { id: string; open: (id: string)
   );
 }
 
+function ConnectedThirdParties({ entityId, open }: { entityId: string; open: (id: string) => void }) {
+  const workspace = useWorkspace();
+  const nodeMap = new Map(workspace.nodes.map((n) => [n.id, n]));
+  const connected = workspace.relationships
+    .filter((r) => r.from === entityId || r.to === entityId)
+    .map((r) => {
+      const otherId = r.from === entityId ? r.to : r.from;
+      const other = nodeMap.get(otherId);
+      return other && other.kind === "ConnectedParty" ? { other, role: r.role, detail: r.detail } : null;
+    })
+    .filter((x): x is NonNullable<typeof x> => !!x);
+  const fromData = workspace.nodes.filter((n) => n.kind === "ConnectedParty" && (n as any).connectionToId === entityId);
+  const all = [...connected.map((c) => c.other), ...fromData].filter((n, i, arr) => arr.findIndex((x) => x.id === n.id) === i);
+  if (!all.length) return null;
+  return (
+    <section className="border-b border-border py-5">
+      <h3 className="mb-2 text-sm font-semibold">Connected third parties</h3>
+      <ul className="divide-y divide-border">
+        {all.map((party) => {
+          const rel = connected.find((c) => c.other.id === party.id);
+          return (
+            <li key={party.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+              <button onClick={() => open(party.id)} className="text-left font-medium hover:text-brass">{party.name}</button>
+              <span className="text-xs text-muted-foreground">{rel?.role || "Connected"}{rel?.detail ? ` · ${rel.detail}` : ""}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 function LinkedOverview({ id, open }: { id: string; open: (id: string) => void }) {
   const workspace = useWorkspace();
   const linked = relationshipsFor(id, new Map(workspace.nodes.map((node) => [node.id, node])), workspace.relationships).map((r) => workspace.entities.find((e) => e.id === r.other.id)).filter((e): e is Entity => !!e);
@@ -346,6 +378,7 @@ function NodeSummary({ n, open, onCompliance }: { n: RecordNode; open: (id: stri
         <p className="mt-1 text-sm text-muted-foreground">{n.ref} · {n.detail}</p>
       </div>
       <ComplianceSummary id={n.id} onOpen={onCompliance} />
+      <ConnectedThirdParties entityId={n.id} open={open} />
       <RelatedRecords id={n.id} open={open} />
     </article>
   );
@@ -453,6 +486,7 @@ function TrustSummary({ e, open, onCompliance }: { e: Entity; open: (id: string)
         <TrustDisclosure id={`trust-document-details-${e.id}`} title="Document details">
           <ul className="space-y-4 text-sm">{e.documents.map((document) => <li key={document.name}><p>{document.name}</p><p className="mt-1 text-xs text-muted-foreground">{document.kind} · {fmt(document.date)}</p></li>)}</ul>
         </TrustDisclosure>
+        <ConnectedThirdParties entityId={e.id} open={open} />
         <RelatedRecords id={e.id} open={open} />
       </div>
     </article>
@@ -476,6 +510,7 @@ function Summary({ e, open, onCompliance }: { e: Entity; open: (id: string) => v
 
       <ComplianceSummary id={e.id} onOpen={onCompliance} />
 
+      <ConnectedThirdParties entityId={e.id} open={open} />
       <RelatedRecords id={e.id} open={open}>
       <div className="grid gap-4 md:grid-cols-3">
         {isCo ? (
