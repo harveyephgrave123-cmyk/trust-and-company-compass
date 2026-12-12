@@ -259,7 +259,8 @@ function RelatedRecords({ id, open, children }: { id: string; open: (id: string)
 function ConnectedThirdParties({ entityId, open }: { entityId: string; open: (id: string) => void }) {
   const workspace = useWorkspace();
   const nodeMap = new Map(workspace.nodes.map((n) => [n.id, n]));
-  const connected = workspace.relationships
+  // From formal relationships
+  const fromRels = workspace.relationships
     .filter((r) => r.from === entityId || r.to === entityId)
     .map((r) => {
       const otherId = r.from === entityId ? r.to : r.from;
@@ -267,19 +268,47 @@ function ConnectedThirdParties({ entityId, open }: { entityId: string; open: (id
       return other && other.kind === "ConnectedParty" ? { other, role: r.role, detail: r.detail } : null;
     })
     .filter((x): x is NonNullable<typeof x> => !!x);
-  const fromData = workspace.nodes.filter((n) => n.kind === "ConnectedParty" && (n as any).connectionToId === entityId);
-  const all = [...connected.map((c) => c.other), ...fromData].filter((n, i, arr) => arr.findIndex((x) => x.id === n.id) === i);
+  // From ConnectedParty records whose stored connections include this entity
+  const fromData = workspace.entities
+    .filter((e) => e.type === "ConnectedParty" && Array.isArray((e as any).connections))
+    .flatMap((e) => {
+      const conns = (e as any).connections as { id: string; name: string }[];
+      return conns.some((c) => c.id === entityId) ? [{ other: nodeMap.get(e.id), role: (e as any).connectionNature || "Connected", detail: (e as any).relevance }] : [];
+    })
+    .filter((x) => x.other);
+  const all = [...fromRels, ...fromData].filter((x, i, arr) => x.other && arr.findIndex((y) => y.other!.id === x.other!.id) === i);
   if (!all.length) return null;
   return (
     <section className="border-b border-border py-5">
       <h3 className="mb-2 text-sm font-semibold">Connected third parties</h3>
       <ul className="divide-y divide-border">
-        {all.map((party) => {
-          const rel = connected.find((c) => c.other.id === party.id);
+        {all.map((item) => (
+          <li key={item.other!.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+            <button onClick={() => open(item.other!.id)} className="text-left font-medium hover:text-brass">{item.other!.name}</button>
+            <span className="text-xs text-muted-foreground">{item.role || "Connected"}{item.detail ? ` · ${item.detail}` : ""}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function ConnectionsFromParty({ partyId, open }: { partyId: string; open: (id: string) => void }) {
+  const workspace = useWorkspace();
+  const entity = workspace.entities.find((e) => e.id === partyId);
+  const conns = (entity as any)?.connections as { id: string; name: string }[] | undefined;
+  if (!conns?.length) return null;
+  const nodeMap = new Map(workspace.nodes.map((n) => [n.id, n]));
+  return (
+    <section className="border-b border-border py-5">
+      <h3 className="mb-2 text-sm font-semibold">Connected to</h3>
+      <ul className="divide-y divide-border">
+        {conns.map((c) => {
+          const node = nodeMap.get(c.id);
           return (
-            <li key={party.id} className="flex items-center justify-between gap-3 py-2 text-sm">
-              <button onClick={() => open(party.id)} className="text-left font-medium hover:text-brass">{party.name}</button>
-              <span className="text-xs text-muted-foreground">{rel?.role || "Connected"}{rel?.detail ? ` · ${rel.detail}` : ""}</span>
+            <li key={c.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+              <button onClick={() => node && open(node.id)} className="text-left font-medium hover:text-brass">{c.name || node?.name || c.id}</button>
+              <span className="text-xs text-muted-foreground">{node?.kind}</span>
             </li>
           );
         })}
@@ -378,6 +407,7 @@ function NodeSummary({ n, open, onCompliance }: { n: RecordNode; open: (id: stri
         <p className="mt-1 text-sm text-muted-foreground">{n.ref} · {n.detail}</p>
       </div>
       <ComplianceSummary id={n.id} onOpen={onCompliance} />
+      <ConnectionsFromParty partyId={n.id} open={open} />
       <ConnectedThirdParties entityId={n.id} open={open} />
       <RelatedRecords id={n.id} open={open} />
     </article>
