@@ -2,9 +2,9 @@ import type { Json } from "@/integrations/supabase/types";
 import type { Entity } from "./entities";
 import type { NodeKind, RecordNode } from "./relationships";
 
-export type Role = "Administrator" | "Manager" | "Compliance" | "Director";
-export const APPROVER_ROLES: Role[] = ["Manager", "Compliance", "Director"];
-export const ROLES: Role[] = ["Administrator", "Manager", "Compliance", "Director"];
+export type Role = "Administrator" | "Manager" | "Compliance" | "Director" | "God";
+export const APPROVER_ROLES: Role[] = ["Manager", "Compliance", "Director", "God"];
+export const ROLES: Role[] = ["Administrator", "Manager", "Compliance", "Director", "God"];
 
 export interface WorkspaceRelationship {
   id: string;
@@ -64,6 +64,7 @@ export interface Workspace {
     roles: Role[];
     canReview: boolean;
     isAdministrator: boolean;
+    isGod: boolean;
   };
 }
 

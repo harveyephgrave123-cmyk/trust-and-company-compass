@@ -4,6 +4,8 @@ import { zodValidator, fallback } from "@tanstack/zod-adapter";
 import { z } from "zod";
 import { fmt } from "@/lib/entities";
 import { cddDocs, subjects, missingFor, expiryState, cddAlerts, alertText, type CddAlert, type CddSubject, type ExpiryState, type ReviewStatus } from "@/lib/cdd";
+import { useWorkspace } from "@/lib/workspace-query";
+import { relevantEntities, relevantEntityIds } from "@/lib/relevance";
 
 export const Route = createFileRoute("/_authenticated/cdd")({
   validateSearch: zodValidator(z.object({ view: fallback(z.string(), "all").default("all"), q: fallback(z.string(), "").default("") })),
@@ -32,13 +34,21 @@ const revClass: Record<ReviewStatus, string> = { Approved: "text-risk-low", "Pen
 function Cdd() {
   const { view, q } = Route.useSearch();
   const navigate = Route.useNavigate();
+  const workspace = useWorkspace();
+  const relevantIds = relevantEntityIds(workspace);
+  const relevant = relevantEntities(workspace);
   const [showCompliant, setShowCompliant] = useState(false);
   const term = q.trim().toLowerCase();
-  const all = cddAlerts(TODAY);
+  // Filter subjects to those relevant to the current user (entities they are responsible for, or individuals linked to those entities)
+  const relevantSubjects = subjects.filter((s) => 
+    relevantIds.has(s.id) || 
+    relevant.some((e) => e.name === s.name || (e.beneficiaries ?? []).some(b => b.name === s.name) || (e.trustees ?? []).some(t => t.name === s.name) || (e.directors ?? []).some(d => d.name === s.name) || (e.ubos ?? []).some(u => u.name === s.name) || (e.settlor && e.settlor.name === s.name))
+  );
+  const all = cddAlerts(TODAY).filter((a) => relevantSubjects.some((s) => s.id === a.subject.id));
   const card = CARDS.find(([k]) => k === view);
   const alerts = all.filter((a) => (!card || (card[2] as readonly string[]).includes(a.kind)) && (!term || a.subject.name.toLowerCase().includes(term)));
-  const flagged = subjects.filter((s) => alerts.some((a) => a.subject.id === s.id));
-  const compliant = subjects.filter((s) => !all.some((a) => a.subject.id === s.id) && (!term || s.name.toLowerCase().includes(term)));
+  const flagged = relevantSubjects.filter((s) => alerts.some((a) => a.subject.id === s.id));
+  const compliant = relevantSubjects.filter((s) => !all.some((a) => a.subject.id === s.id) && (!term || s.name.toLowerCase().includes(term)));
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b border-border bg-ink text-ink-foreground">

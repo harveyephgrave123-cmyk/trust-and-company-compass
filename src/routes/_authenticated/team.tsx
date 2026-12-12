@@ -42,7 +42,7 @@ function Team() {
       <header className="border-b border-border bg-ink px-5 py-5"><div className="mx-auto max-w-7xl"><WorkspaceNav active="Team" /></div></header>
       <main className="mx-auto max-w-4xl px-5 py-8">
         <h1 className="font-display text-3xl">Team roles</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Administrators manage access. Manager, Compliance and Director roles review changes; Administrators submit only.</p>
+        <p className="mt-1 text-sm text-muted-foreground">God has ultimate control and can change any information without approval. Administrators manage access. Manager, Compliance and Director roles review changes.</p>
         {!workspace.currentUser.isAdministrator ? <p className="mt-6 rounded-lg border border-border bg-card p-5 text-sm">Administrator access is required to change roles.</p> : (
           <div className="mt-6 space-y-3">{workspace.team.map((member) => (
             <section key={member.id} className="rounded-lg border border-border bg-card p-4">

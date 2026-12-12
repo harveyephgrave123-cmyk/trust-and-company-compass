@@ -59,7 +59,7 @@ function Index() {
     navigate({ search: () => ({ q: "", id: "", tab: "overview" as const }), replace: true });
 
   const [creating, setCreating] = useState(false);
-  if (!q.trim()) return <><Landing q={q} onQuery={onQuery} onClear={onClear} onNewRecord={() => setCreating(true)} /><EntityEditor open={creating} onOpenChange={setCreating} /></>;
+  // Empty search shows every entity
   return <Results q={q} id={id} tab={tab} onQuery={onQuery} onClear={onClear} />;
 }
 

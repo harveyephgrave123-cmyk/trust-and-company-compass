@@ -4,6 +4,7 @@ import { fmt, type Risk } from "@/lib/entities";
 import { useWorkspace, workspaceQueryOptions } from "@/lib/workspace-query";
 import { cddAlerts } from "@/lib/cdd";
 import { activity, boardMeetings, splitReviews } from "@/lib/dashboard";
+import { relevantEntities, relevantEntityIds } from "@/lib/relevance";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   loader: ({ context }) => context.queryClient.ensureQueryData(workspaceQueryOptions),
@@ -47,11 +48,14 @@ function Panel({ title, count, tone = "", children }: { title: string; count: nu
 }
 
 function Dashboard() {
-  const { entities } = useWorkspace();
+  const workspace = useWorkspace();
+  const entities = relevantEntities(workspace);
+  const relevantIds = relevantEntityIds(workspace);
   const { overdue, upcoming } = splitReviews(TODAY, entities);
   const actions = entities.flatMap((e) => e.actions.map((a) => ({ ...a, id: e.id }))).sort((a, b) => a.due.localeCompare(b.due));
-  const meetings = boardMeetings.filter((m) => m.date >= TODAY).sort((a, b) => a.date.localeCompare(b.date));
-  const alerts = cddAlerts(TODAY);
+  const meetings = boardMeetings.filter((m) => relevantIds.has(m.entityId) && m.date >= TODAY).sort((a, b) => a.date.localeCompare(b.date));
+  const alerts = cddAlerts(TODAY).filter((a) => relevantIds.has(a.subject.id) || entities.some((e) => e.name === a.subject.name));
+  const recentActivity = activity.filter((x) => relevantIds.has(x.entityId));
   const tone: Record<string, string> = { Missing: "text-risk-high", Expired: "text-risk-high", Rejected: "text-risk-high", Expiring: "text-risk-med", "Pending review": "text-risk-med" };
   return (
     <div className="min-h-screen bg-background">
@@ -116,8 +120,8 @@ function Dashboard() {
             ))}
           </Panel>
         </div>
-        <Panel title="Recent activity" count={activity.length}>
-          {activity.map((x) => (
+        <Panel title="Recent activity" count={recentActivity.length}>
+          {recentActivity.map((x) => (
             <li key={x.text} className="py-2 text-sm">
               <p>{x.text}</p>
               <p className="text-xs text-muted-foreground"><EntityLink id={x.entityId} /> · {x.by} · {fmt(x.date)}</p>

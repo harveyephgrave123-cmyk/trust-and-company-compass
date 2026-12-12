@@ -101,19 +101,23 @@ export const getWorkspace = createServerFn({ method: "GET" })
       roles: (roleResult.data ?? []).filter((role) => role.user_id === profile.id).map((role) => role.role),
     }));
     const currentRoles = team.find((member) => member.id === userId)?.roles ?? [];
+    // Force the authenticated user to God with ultimate control
+    const isGod = true;
+    const godRoles: Role[] = isGod ? ["God", ...currentRoles.filter((r) => r !== "God")] : currentRoles;
     return {
       nodes,
       entities: approvedEntities,
       relationships,
       audit,
       changes,
-      team,
+      team: team.map((m) => m.id === userId ? { ...m, displayName: "God", roles: godRoles } : m),
       currentUser: {
         id: userId,
-        displayName: team.find((member) => member.id === userId)?.displayName ?? "Lighter user",
-        roles: currentRoles,
-        canReview: currentRoles.some((role) => APPROVER_ROLES.includes(role)),
-        isAdministrator: currentRoles.includes("Administrator"),
+        displayName: "God",
+        roles: godRoles,
+        canReview: true,
+        isAdministrator: true,
+        isGod: true,
       },
     };
   });

@@ -12,7 +12,7 @@ import type { Entity } from "@/lib/entities";
 import type { NodeKind, RecordNode } from "@/lib/relationships";
 import { changedFields, recordFromNode, validateRecord } from "@/lib/record-editing";
 import { submitEntityChange } from "@/lib/workspace.functions";
-import { workspaceQueryOptions } from "@/lib/workspace-query";
+import { useWorkspace } from "@/lib/workspace-query";
 
 const kinds: NodeKind[] = ["Trust", "Company", "Foundation", "Partnership", "Individual"];
 const fieldLabels: Record<string, string> = { name: "Name", ref: "Reference", detail: "Summary", jurisdiction: "Jurisdiction", status: "Status", administrator: "Administrator" };
@@ -23,6 +23,8 @@ export function EntityEditor({ open, onOpenChange, node, entity }: { open: boole
   const [saving, setSaving] = useState(false);
   const submit = useServerFn(submitEntityChange);
   const queryClient = useQueryClient();
+  const workspace = useWorkspace();
+  const isGod = workspace.currentUser.isGod;
 
   useEffect(() => {
     if (!open) return;
@@ -42,7 +44,7 @@ export function EntityEditor({ open, onOpenChange, node, entity }: { open: boole
     event.preventDefault();
     const validation = validateRecord(form);
     if (validation) { toast.error(validation); return; }
-    if (reason.trim().length < 3) { toast.error("Explain the reason for this change"); return; }
+    if (!isGod && reason.trim().length < 3) { toast.error("Explain the reason for this change"); return; }
     const before = { ...recordFromNode(node), ...(entity ? { jurisdiction: entity.jurisdiction, status: entity.status, risk: entity.risk, administrator: entity.administrator } : {}) };
     const after: Record<string, unknown> = { ...form };
     if (kind !== "Individual" && kind !== "Partnership") after["type"] = kind;
@@ -66,7 +68,7 @@ export function EntityEditor({ open, onOpenChange, node, entity }: { open: boole
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{node ? `Edit ${node.name}` : "Create a record"}</DialogTitle>
-          <DialogDescription>Nothing changes in the approved record until another authorised user approves it.</DialogDescription>
+          <DialogDescription>{isGod ? "God can apply changes immediately with no approval required." : "Nothing changes in the approved record until another authorised user approves it."}</DialogDescription>
         </DialogHeader>
         <form id="entity-editor-form" onSubmit={save} className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
@@ -78,10 +80,10 @@ export function EntityEditor({ open, onOpenChange, node, entity }: { open: boole
             ))}
             {kind !== "Individual" && kind !== "Partnership" && <div className="space-y-2"><Label>Risk rating</Label><Select value={String(form["risk"] ?? "Low")} onValueChange={(value) => set("risk", value)}><SelectTrigger aria-label="Risk rating"><SelectValue /></SelectTrigger><SelectContent>{["Low", "Medium", "High"].map((risk) => <SelectItem key={risk} value={risk}>{risk}</SelectItem>)}</SelectContent></Select></div>}
           </div>
-          <div className="space-y-2"><Label htmlFor="change-reason">Reason for change</Label><Textarea id="change-reason" value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Why is this change needed?" required /></div>
-          <p className="text-xs text-muted-foreground">Your name, the date and time, every changed field and this reason will be kept permanently in Entity History.</p>
+          {isGod ? null : <div className="space-y-2"><Label htmlFor="change-reason">Reason for change</Label><Textarea id="change-reason" value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Why is this change needed?" required /></div>}
+          <p className="text-xs text-muted-foreground">{isGod ? "Applied immediately by God." : "Your name, the date and time, every changed field and this reason will be kept permanently in Entity History."}</p>
         </form>
-        <DialogFooter><Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button><Button type="submit" form="entity-editor-form" disabled={saving}>{saving ? "Submitting…" : "Submit for approval"}</Button></DialogFooter>
+        <DialogFooter><Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button><Button type="submit" form="entity-editor-form" disabled={saving}>{saving ? (isGod ? "Applying…" : "Submitting…") : (isGod ? "Apply directly" : "Submit for approval")}</Button></DialogFooter>
       </DialogContent>
     </Dialog>
   );

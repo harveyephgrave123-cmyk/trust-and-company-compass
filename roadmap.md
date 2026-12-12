@@ -11,5 +11,9 @@
 - [x] Add create/edit controls, Entity History, relationship editing and an approvals screen.
 - [x] Verify permissions, approval workflows, audit immutability and the signed-in user flow.
 - [x] Entity summary shows priority on outstanding actions and dated recent documents.
+- [x] Empty search returns every entity.
+- [x] God role with ultimate control (no approvals required).
+- [x] Dashboard personalised by responsible user.
+- [x] CDD personalised by responsible user.
 - [ ] Production deployment and real data migration.
 - [ ] Email/reminder notifications for expiring CDD and overdue reviews.
