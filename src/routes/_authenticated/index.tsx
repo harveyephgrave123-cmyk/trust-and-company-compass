@@ -57,15 +57,17 @@ function Index() {
     navigate({ search: (p) => ({ ...p, q: value, id: "" }), replace: true });
   const onClear = () =>
     navigate({ search: () => ({ q: "", id: "", tab: "overview" as const }), replace: true });
+  const onEmptySearch = () =>
+    navigate({ search: { q: "*", id: "", tab: "overview" as const }, replace: true });
 
   const [creating, setCreating] = useState(false);
-  // Restore original landing look; empty search lists every entity underneath
-  if (!q.trim()) return <><Landing q={q} onQuery={onQuery} onClear={onClear} onNewRecord={() => setCreating(true)} /><EntityEditor open={creating} onOpenChange={setCreating} /></>;
-  return <Results q={q} id={id} tab={tab} onQuery={onQuery} onClear={onClear} />;
+  // Original centered landing unless the user has explicitly searched (including empty search via Enter)
+  if (!q.trim()) return <><Landing q={q} onQuery={onQuery} onClear={onClear} onEmptySearch={onEmptySearch} onNewRecord={() => setCreating(true)} /><EntityEditor open={creating} onOpenChange={setCreating} /></>;
+  return <Results q={q} id={id} tab={tab} onQuery={onQuery} onClear={onClear} onEmptySearch={onEmptySearch} />;
 }
 
-function SearchField({ value, onChange, onClear, tone, className = "" }: {
-  value: string; onChange: (v: string) => void; onClear: () => void;
+function SearchField({ value, onChange, onClear, onEmptySearch, tone, className = "" }: {
+  value: string; onChange: (v: string) => void; onClear: () => void; onEmptySearch?: () => void;
   tone: "light" | "dark"; className?: string;
 }) {
   const ref = useRef<HTMLInputElement>(null);
@@ -94,7 +96,10 @@ function SearchField({ value, onChange, onClear, tone, className = "" }: {
         ref={ref}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        onKeyDown={(e) => { if (e.key === "Escape") onClear(); }}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") onClear();
+          if (e.key === "Enter" && !value.trim()) { e.preventDefault(); onEmptySearch?.(); }
+        }}
         placeholder="Search trusts, companies, people, references…"
         className={`w-full rounded-full border py-3.5 pl-12 pr-5 text-base outline-none transition focus:border-brass ${toneClass}`}
       />
@@ -102,13 +107,11 @@ function SearchField({ value, onChange, onClear, tone, className = "" }: {
   );
 }
 
-function Landing({ q, onQuery, onClear, onNewRecord }: SearchProps & { onNewRecord: () => void }) {
+function Landing({ q, onQuery, onClear, onEmptySearch, onNewRecord }: SearchProps & { onNewRecord: () => void; onEmptySearch: () => void }) {
   const workspace = useWorkspace();
-  const all = searchRecords("", workspace.nodes);
-  const navigate = useNavigate({ from: "/" });
   return (
     <div className="flex min-h-screen flex-col bg-background">
-      <main className="flex flex-1 flex-col items-center px-5 pt-16 pb-10">
+      <main className="flex flex-1 flex-col items-center justify-center px-5">
         <h1 className="font-display text-5xl tracking-tight text-foreground sm:text-6xl">Lighter</h1>
         <nav className="mt-3 flex flex-wrap justify-center gap-x-6 gap-y-2 text-xs text-muted-foreground">
           <Link to="/dashboard" className="transition-colors hover:text-foreground">Dashboard</Link>
@@ -120,39 +123,20 @@ function Landing({ q, onQuery, onClear, onNewRecord }: SearchProps & { onNewReco
           <button onClick={onNewRecord} className="transition-colors hover:text-foreground">New record</button>
           <Link to="/auth" className="transition-colors hover:text-foreground">Account</Link>
         </nav>
-        <SearchField value={q} onChange={onQuery} onClear={onClear} tone="light" className="mt-9 w-full max-w-xl" />
+        <SearchField value={q} onChange={onQuery} onClear={onClear} onEmptySearch={onEmptySearch} tone="light" className="mt-9 w-full max-w-xl" />
         <p className="mt-6 font-display text-lg italic text-muted-foreground">Making work lighter</p>
-
-        <section className="mt-12 w-full max-w-3xl">
-          <p className="mb-3 text-xs uppercase tracking-widest text-muted-foreground">{all.length} records</p>
-          <ul className="divide-y divide-border rounded-lg border border-border bg-card">
-            {all.map((record) => (
-              <li key={record.id}>
-                <button
-                  onClick={() => navigate({ search: { q: record.name, id: record.id, tab: "overview" } })}
-                  className="flex w-full items-center justify-between gap-4 px-4 py-3 text-left hover:bg-muted/50"
-                >
-                  <div className="min-w-0">
-                    <p className="font-medium text-foreground">{record.name}</p>
-                    <p className="text-xs text-muted-foreground">{record.kind} · {record.ref}</p>
-                  </div>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
       </main>
     </div>
   );
 }
 
-function Results({ q, id, tab, onQuery, onClear }: SearchProps & { id: string; tab: Search["tab"] }) {
+function Results({ q, id, tab, onQuery, onClear, onEmptySearch }: SearchProps & { id: string; tab: Search["tab"]; onEmptySearch: () => void }) {
   const navigate = useNavigate({ from: "/" });
   const workspace = useWorkspace();
   const [editing, setEditing] = useState(false);
   const [creating, setCreating] = useState(false);
   const nodeMap = new Map(workspace.nodes.map((record) => [record.id, record]));
-  const results = searchRecords(q, workspace.nodes);
+  const results = searchRecords(q === "*" ? "" : q, workspace.nodes);
   const node = results.find((record) => record.id === id) ?? results[0];
   const bestId = node?.id ?? "";
   const selected = workspace.entities.find((e) => e.id === bestId);
@@ -168,7 +152,7 @@ function Results({ q, id, tab, onQuery, onClear }: SearchProps & { id: string; t
       <header className="border-b border-border bg-ink text-ink-foreground">
         <div className="mx-auto max-w-7xl px-5 py-5">
           <WorkspaceNav active="Search" onNewRecord={() => setCreating(true)} />
-          <SearchField value={q} onChange={onQuery} onClear={onClear} tone="dark" className="mt-4" />
+          <SearchField value={q === "*" ? "" : q} onChange={onQuery} onClear={onClear} onEmptySearch={onEmptySearch} tone="dark" className="mt-4" />
         </div>
       </header>
 
