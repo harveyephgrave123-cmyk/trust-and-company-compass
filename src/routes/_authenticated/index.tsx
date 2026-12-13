@@ -436,6 +436,43 @@ function TrustDisclosure({ id, title, children }: { id: string; title: string; c
   );
 }
 
+function KeyDocuments({ entity }: { entity: Entity }) {
+  const standards: Record<string, string[]> = {
+    Company: ["Register of Directors", "Register of Members", "Certificate of Incorporation", "Memorandum and Articles"],
+    Trust: ["Trust Deed", "Letter of Wishes", "Latest Accounts"],
+    Foundation: ["Charter", "Regulations", "Register of Council Members"],
+    Partnership: ["Partnership Agreement", "Register of Partners"],
+  };
+  const needed = standards[entity.type] ?? [];
+  const docs = needed.map((name) => {
+    const match = entity.documents.find((d) => d.name.toLowerCase().includes(name.toLowerCase().split(" ")[0]) || name.toLowerCase().includes(d.name.toLowerCase().split(" ")[0]));
+    return { name, date: match?.date, present: !!match };
+  });
+  if (!docs.length) return null;
+  return (
+    <section className="border-b border-border py-5">
+      <h3 className="mb-3 text-sm font-semibold">Key documents</h3>
+      <ul className="grid gap-2 sm:grid-cols-2">
+        {docs.map((doc) => (
+          <li key={doc.name} className="flex items-center justify-between rounded-md border border-border bg-card px-3 py-2 text-sm">
+            <span className={doc.present ? "text-foreground" : "text-muted-foreground"}>{doc.name}</span>
+            <span className="text-xs text-muted-foreground">{doc.present && doc.date ? fmt(doc.date) : "Not on file"}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function MinutesSection() {
+  return (
+    <section className="border-b border-border py-5">
+      <h3 className="mb-2 text-sm font-semibold">Minutes</h3>
+      <p className="text-sm text-muted-foreground">Board and meeting minutes will appear here once linked to the document store.</p>
+    </section>
+  );
+}
+
 function TrustSummary({ e, open, onCompliance }: { e: Entity; open: (id: string) => void; onCompliance: () => void }) {
   const review = nextReview(complianceFor(e.id));
   const parties: { title: string; list: Party[] }[] = e.type === "Company" ? [
@@ -459,6 +496,8 @@ function TrustSummary({ e, open, onCompliance }: { e: Entity; open: (id: string)
           <div><dt className="mb-1.5 text-xs text-muted-foreground">Next Review Date</dt><dd className="text-sm font-medium">{fmt(review)}</dd></div>
         </dl>
       </header>
+
+      <KeyDocuments entity={e} />
 
       <div className="grid gap-6 border-b border-border py-6 sm:grid-cols-3">
         {parties.map(({ title, list }) => (
@@ -498,6 +537,8 @@ function TrustSummary({ e, open, onCompliance }: { e: Entity; open: (id: string)
           </li>)}
         </ul> : <p className="py-2 text-sm text-muted-foreground">No documents recorded</p>}
       </section>
+
+      <MinutesSection />
 
       <div className="pt-3">
         <TrustDisclosure id={`trust-details-${e.id}`} title={`${e.type} details`}>
