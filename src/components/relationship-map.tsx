@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { select } from "d3-selection";
 import { zoom, zoomIdentity, type ZoomBehavior, type ZoomTransform } from "d3-zoom";
-import { ArrowUpRight, Minus, Plus, Scan } from "lucide-react";
+import { ArrowUpRight, Download, Minus, Plus, Printer, Scan } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { type NodeKind, type RecordNode } from "@/lib/relationships";
 import { buildRelationshipMap, type MapDepth } from "@/lib/relationship-map";
@@ -44,7 +44,28 @@ export function RelationshipMap({ recordId, nodes, relationships, onOpenRecord }
   const markerId = `relationship-arrow-${useId().replace(/:/g, "")}`;
   const nodeMap = useMemo(() => new Map(nodes.map((node) => [node.id, node])), [nodes]);
   const focus = nodeMap.get(focusId) ?? nodeMap.get(recordId) ?? nodes[0]!;
-  const layout = useMemo(() => buildRelationshipMap(focusId, depth, nodeMap, relationships), [focusId, depth, nodeMap, relationships]);
+  const downloadMap = () => {
+    const lines = layout.nodes.map((n) => `${n.name} (${n.kind})`);
+    const edges = layout.edges.map((e) => `${e.source} → ${e.target} (${e.role})`);
+    const text = `Relationship map — ${focus.name}\n\nRecords:\n${lines.join("\n")}\n\nLinks:\n${edges.join("\n")}\n`;
+    const blob = new Blob([text], { type: "text/plain" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${focus.name}-relationship-map.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const printMap = () => {
+    const w = window.open("", "_blank", "width=800,height=600");
+    if (!w) return;
+    const rows = layout.nodes.map((n) => `<li>${n.name} <small>(${n.kind})</small></li>`).join("");
+    const links = layout.edges.map((e) => `<li>${e.source} → ${e.target} (${e.role})</li>`).join("");
+    w.document.write(`<html><head><title>Relationship map — ${focus.name}</title></head><body style="font-family:sans-serif;padding:24px"><h2>${focus.name}</h2><h3>Records</h3><ul>${rows}</ul><h3>Links</h3><ul>${links}</ul></body></html>`);
+    w.document.close();
+    w.print();
+  };
 
   useEffect(() => {
     setFocusId(recordId);
@@ -184,6 +205,8 @@ export function RelationshipMap({ recordId, nodes, relationships, onOpenRecord }
         <div className="absolute right-3 top-3 flex gap-1 rounded-lg border border-border bg-card p-1 shadow-sm">
           <Button variant="ghost" size="icon" aria-label="Zoom out" onClick={() => zoomBy(0.8)}><Minus aria-hidden /></Button>
           <Button variant="ghost" size="icon" aria-label="Zoom in" onClick={() => zoomBy(1.25)}><Plus aria-hidden /></Button>
+          <Button variant="ghost" size="icon" aria-label="Download map" onClick={downloadMap}><Download aria-hidden /></Button>
+          <Button variant="ghost" size="icon" aria-label="Print map" onClick={printMap}><Printer aria-hidden /></Button>
           <Button variant="ghost" size="icon" aria-label="Centre selected record" onClick={fit}><Scan aria-hidden /></Button>
         </div>
         <p className="pointer-events-none absolute bottom-3 left-1/2 w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 rounded-full border border-border bg-card/95 px-3 py-1.5 text-center text-[11px] text-muted-foreground shadow-sm">
