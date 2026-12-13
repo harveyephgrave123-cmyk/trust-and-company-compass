@@ -739,6 +739,20 @@ function TrustSummary({ e, open, onCompliance }: { e: Entity; open: (id: string)
       </div>
 
       <section className="border-b border-border py-5">
+        <h3 className="mb-3 text-sm font-semibold">{e.type} details & key dates</h3>
+        <dl className="mb-4 grid gap-4 text-sm sm:grid-cols-3">
+          <div><dt className="text-xs text-muted-foreground">Reference</dt><dd>{e.ref}</dd></div>
+          <div><dt className="text-xs text-muted-foreground">Jurisdiction</dt><dd>{e.jurisdiction}</dd></div>
+          <div><dt className="text-xs text-muted-foreground">Administrator</dt><dd>{e.administrator}</dd></div>
+        </dl>
+        <dl className="space-y-2 text-sm">
+          {[...e.keyDates, ...e.reviews.map((item) => ({ label: item.label, date: item.due }))].map((item) => (
+            <div key={item.label} className="flex flex-wrap justify-between gap-2"><dt className="text-muted-foreground">{item.label}</dt><dd>{fmt(item.date)}</dd></div>
+          ))}
+        </dl>
+      </section>
+
+      <section className="border-b border-border py-5">
         <h3 className="mb-2 text-sm font-semibold">Outstanding Actions</h3>
         {e.actions.length ? <ul className="divide-y divide-border">
           {e.actions.map((action) => <li key={action.title} className="flex flex-wrap items-baseline justify-between gap-x-5 gap-y-1 py-3 text-sm">
@@ -764,21 +778,6 @@ function TrustSummary({ e, open, onCompliance }: { e: Entity; open: (id: string)
       <MinutesSection />
 
       <div className="pt-3">
-        <TrustDisclosure id={`trust-details-${e.id}`} title={`${e.type} details`}>
-          <dl className="grid gap-4 text-sm sm:grid-cols-3">
-            <div><dt className="text-xs text-muted-foreground">Reference</dt><dd>{e.ref}</dd></div>
-            <div><dt className="text-xs text-muted-foreground">Jurisdiction</dt><dd>{e.jurisdiction}</dd></div>
-            <div><dt className="text-xs text-muted-foreground">Administrator</dt><dd>{e.administrator}</dd></div>
-          </dl>
-          <div className="mt-5 grid gap-5 sm:grid-cols-3">
-            {parties.map(({ title, list }) => <section key={title}><h4 className="mb-2 text-sm font-semibold">{title}</h4><People list={list} /></section>)}
-          </div>
-        </TrustDisclosure>
-        <TrustDisclosure id={`trust-dates-${e.id}`} title="Key dates & reviews">
-          <dl className="space-y-3 text-sm">
-            {[...e.keyDates, ...e.reviews.map((item) => ({ label: item.label, date: item.due }))].map((item) => <div key={item.label} className="flex flex-wrap justify-between gap-2"><dt className="text-muted-foreground">{item.label}</dt><dd>{fmt(item.date)}</dd></div>)}
-          </dl>
-        </TrustDisclosure>
         <TrustDisclosure id={`trust-compliance-${e.id}`} title="Compliance details">
           <ComplianceSummary id={e.id} onOpen={onCompliance} />
         </TrustDisclosure>
