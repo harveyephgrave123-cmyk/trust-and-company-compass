@@ -62,6 +62,7 @@ function TimePage() {
       return { label, pct: tot ? Math.round((ch / tot) * 100) : 0, hours: tot };
     });
   }, [entries]);
+  const chargeable = entries.filter((e) => e.chargeable).reduce((s, e) => s + e.hours, 0);
   const total = entries.reduce((s, e) => s + e.hours, 0);
   const recoverability = total ? Math.round((chargeable / total) * 100) : 0;
   const target = 75;
