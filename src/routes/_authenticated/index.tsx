@@ -241,19 +241,14 @@ function Relationships({ id, open }: { id: string; open: (id: string) => void })
 }
 
 function RelatedRecords({ id, open, children }: { id: string; open: (id: string) => void; children?: React.ReactNode }) {
-  const [expanded, setExpanded] = useState(false);
   return (
-    <section className="border-y border-border py-2">
-      <Button variant="ghost" onClick={() => setExpanded((value) => !value)} aria-expanded={expanded}
-        aria-controls={`related-${id}`} className="w-full justify-between text-foreground">
-        Related Records
-        <ChevronDown aria-hidden className={`transition-transform ${expanded ? "rotate-180" : ""}`} />
-      </Button>
-      {expanded && <div id={`related-${id}`} className="space-y-4 pt-3 pb-2">
+    <section className="border-y border-border py-4">
+      <h3 className="mb-3 text-sm font-semibold">Related records</h3>
+      <div id={`related-${id}`} className="space-y-4">
         {children}
         <Relationships id={id} open={open} />
         <LinkedOverview id={id} open={open} />
-      </div>}
+      </div>
     </section>
   );
 }
