@@ -504,7 +504,7 @@ function FeesSection({ entity }: { entity: Entity }) {
     <section className="border-b border-border py-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-semibold">Fees</h3>
-        <span className="rounded bg-brass/15 px-2 py-0.5 text-xs font-semibold text-brass">{basis} · updated</span>
+        <span className="rounded bg-brass/15 px-2 py-0.5 text-xs font-semibold text-brass">{basis}</span>
       </div>
       <p className="mb-4 text-xs text-muted-foreground">
         Basis: {basis} · Fee agreement: {agreement ? <span className="text-foreground">{agreement}</span> : "Not linked"}
@@ -565,36 +565,6 @@ function FeesSection({ entity }: { entity: Entity }) {
           );
         })}
       </div>
-      {specials.length > 0 && (
-        <div className="mt-4">
-          <h4 className="mb-1 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Special fees</h4>
-          <ul className="divide-y divide-border">
-            {specials.map((s) => (
-              <li key={s.label} className="flex justify-between py-1.5 text-sm">
-                <span>{s.label}</span>
-                <span>{s.amount} · {fmt(s.date)}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-      {discounts.length > 0 && (
-        <div className="mt-4">
-          <h4 className="mb-1 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Discounts applied</h4>
-          <ul className="divide-y divide-border">
-            {discounts.map((d) => (
-              <li key={d.label} className="flex justify-between py-1.5 text-sm">
-                <span>{d.label}</span>
-                <span className="text-risk-low">-{d.amount}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-      {!specials.length && !discounts.length && <p className="mt-3 text-xs text-muted-foreground">No special fees or discounts</p>}
-    </section>
-  );
-}
       {specials.length > 0 && (
         <div className="mt-4">
           <h4 className="mb-1 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Special fees</h4>
