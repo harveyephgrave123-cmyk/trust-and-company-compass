@@ -176,7 +176,9 @@ function Results({ q, id, tab, onQuery, onClear, onEmptySearch }: SearchProps & 
         {node ? (
           <div key={`${node.id}:${q}`} className="space-y-3">
             <div role="tablist" className="flex gap-1 border-b border-border">
-              {([{ id: "overview", label: "Overview" }, { id: "compliance", label: "Compliance" }, { id: "fees", label: "Fees" }, { id: "map", label: "Relationship map" }, { id: "history", label: "Entity History" }] as const).map((t) => (
+              {([{ id: "overview", label: "Overview" }, { id: "compliance", label: "Compliance" }, { id: "fees", label: "Fees" }, { id: "map", label: "Relationship map" }, { id: "history", label: "Entity History" }] as const)
+                .filter((t) => t.id !== "fees" || (node.kind !== "Individual" && node.kind !== "ConnectedParty"))
+                .map((t) => (
                 <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)} className={`-mb-px border-b-2 px-4 py-2 text-sm ${tab === t.id ? "border-brass text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}>{t.label}</button>
               ))}
               <Button variant="outline" size="sm" className="ml-auto mb-1" onClick={() => setEditing(true)}>Edit record</Button>
