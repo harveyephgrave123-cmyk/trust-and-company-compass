@@ -33,6 +33,7 @@ function TimePage() {
     { id: "3", entityId: "t1", entityName: "Ashworth Family Trust", date: "2026-12-12", hours: 3, chargeable: true, description: "Beneficiary query", submitted: true, approved: true },
   ]);
   const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<string | null>(null);
   const [form, setForm] = useState({ entityId: "", hours: "", chargeable: true, description: "", date: new Date().toISOString().slice(0, 10) });
 
   const today = new Date().toISOString().slice(0, 10);
@@ -87,6 +88,27 @@ function TimePage() {
 
   const submit = (id: string) => setEntries((prev) => prev.map((e) => e.id === id ? { ...e, submitted: true } : e));
 
+  const startEdit = (e: Entry) => {
+    setEditing(e.id);
+    setForm({ entityId: e.entityId, hours: String(e.hours), chargeable: e.chargeable, description: e.description, date: e.date });
+  };
+
+  const saveEdit = () => {
+    if (!editing || !form.hours) return;
+    const entity = workspace.nodes.find((n) => n.id === form.entityId);
+    setEntries((prev) => prev.map((e) => e.id === editing ? {
+      ...e,
+      entityId: form.entityId,
+      entityName: entity?.name ?? e.entityName,
+      hours: Number(form.hours),
+      chargeable: form.chargeable,
+      description: form.description,
+      date: form.date,
+    } : e));
+    setEditing(null);
+    setForm({ entityId: "", hours: "", chargeable: true, description: "", date: today });
+  };
+
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b border-border bg-ink text-ink-foreground">
@@ -136,7 +158,28 @@ function TimePage() {
           ))}
         </div>
 
-        {adding && (
+        {editing && (
+          <div className="mb-4 space-y-2 rounded-lg border border-border bg-card p-4">
+            <p className="text-sm font-medium">Edit entry</p>
+            <select value={form.entityId} onChange={(e) => setForm({ ...form, entityId: e.target.value })} className="w-full rounded border border-border bg-background px-3 py-2 text-sm">
+              <option value="">Select entity</option>
+              {workspace.nodes.map((n) => <option key={n.id} value={n.id}>{n.name}</option>)}
+            </select>
+            <div className="flex gap-2">
+              <input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} className="rounded border border-border bg-background px-3 py-2 text-sm" />
+              <input type="number" step="0.25" placeholder="Hours" value={form.hours} onChange={(e) => setForm({ ...form, hours: e.target.value })} className="w-24 rounded border border-border bg-background px-3 py-2 text-sm" />
+            </div>
+            <input placeholder="Description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="w-full rounded border border-border bg-background px-3 py-2 text-sm" />
+            <div className="flex gap-2">
+              <button type="button" onClick={() => setForm({ ...form, chargeable: true })} className={`rounded px-3 py-1 text-xs ${form.chargeable ? "bg-brass text-ink" : "bg-muted"}`}>Chargeable</button>
+              <button type="button" onClick={() => setForm({ ...form, chargeable: false })} className={`rounded px-3 py-1 text-xs ${!form.chargeable ? "bg-brass text-ink" : "bg-muted"}`}>Non-chargeable</button>
+            </div>
+            <div className="flex gap-2">
+              <Button size="sm" onClick={saveEdit}>Save changes</Button>
+              <Button size="sm" variant="ghost" onClick={() => setEditing(null)}>Cancel</Button>
+            </div>
+          </div>
+        )}
           <div className="mb-4 space-y-2 rounded-lg border border-border bg-card p-4">
             <select value={form.entityId} onChange={(e) => setForm({ ...form, entityId: e.target.value })} className="w-full rounded border border-border bg-background px-3 py-2 text-sm">
               <option value="">Select entity</option>
@@ -169,7 +212,12 @@ function TimePage() {
                   <span className="text-xs text-muted-foreground">{e.hours}h</span>
                   <span className={`rounded px-2 py-0.5 text-[10px] font-semibold ${e.chargeable ? "bg-risk-low/15 text-risk-low" : "bg-muted text-muted-foreground"}`}>{e.chargeable ? "Chargeable" : "Non-chargeable"}</span>
                   <span className={`rounded px-2 py-0.5 text-[10px] font-semibold ${e.submitted ? "bg-brass/15 text-brass" : "bg-risk-med/15 text-risk-med"}`}>{e.submitted ? (e.approved ? "Approved" : "Submitted") : "Unsubmitted"}</span>
-                  {!e.submitted && <Button size="sm" variant="outline" onClick={() => submit(e.id)}>Submit</Button>}
+                  {!e.submitted && (
+                    <>
+                      <Button size="sm" variant="outline" onClick={() => startEdit(e)}>Edit</Button>
+                      <Button size="sm" variant="outline" onClick={() => submit(e.id)}>Submit</Button>
+                    </>
+                  )}
                 </div>
               </li>
             ))}
