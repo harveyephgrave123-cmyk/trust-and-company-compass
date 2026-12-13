@@ -526,7 +526,7 @@ function ActionsTab({ entity }: { entity?: Entity }) {
 }
 
 function FeesSection({ entity }: { entity: Entity }) {
-  const years = [2024, 2025, 2026];
+  const years = [2026, 2025, 2024];
   const quarters = ["Q1", "Q2", "Q3", "Q4"];
   const feeData = (entity as any).fees ?? {};
   const basis = feeData.basis ?? "Not set";
@@ -535,6 +535,7 @@ function FeesSection({ entity }: { entity: Entity }) {
   const discounts = (feeData.discounts as { label: string; amount: string }[]) ?? [];
   const [selected, setSelected] = useState<{ year: number; q: string; kind: "Charged" | "WIP"; amount: string; pct?: number | null } | null>(null);
   const [viewAgreement, setViewAgreement] = useState(false);
+  const [openYears, setOpenYears] = useState<number[]>([2026]);
 
   const downloadAgreement = () => {
     const text = `Fee agreement — ${entity.name}\n${agreement || "No fee agreement on file"}\nBasis: ${basis}\n`;
@@ -623,49 +624,55 @@ function FeesSection({ entity }: { entity: Entity }) {
           </div>
         </div>
       )}
-      <div className="space-y-6">
+      <div className="space-y-2">
         {years.map((year) => {
           const stats = yearStats.find((y) => y.year === year);
+          const open = openYears.includes(year);
           return (
-            <div key={year}>
-              <div className="mb-2 flex items-baseline justify-between">
-                <h4 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{year}</h4>
-                {stats?.pct != null && <span className="text-xs text-muted-foreground">Recoverability {stats.pct}%</span>}
-              </div>
-              <div className="space-y-3">
-                <div>
-                  <p className="mb-1 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Charged</p>
-                  <div className="grid grid-cols-4 gap-2 text-sm">
-                    {quarters.map((q) => {
-                      const amount = feeData[year]?.[q];
-                      const wipAmt = num(feeData[year]?.[q + "_wip"]);
-                      const chAmt = num(amount);
-                      const qPct = wipAmt ? Math.round((chAmt / wipAmt) * 100) : null;
-                      return (
-                        <button key={q} type="button" onClick={() => amount && setSelected({ year, q, kind: "Charged", amount, pct: qPct })} className="rounded border border-border bg-card px-2 py-1.5 text-center hover:border-brass">
-                          <p className="text-[10px] text-muted-foreground">{q}</p>
-                          <p className={amount ? "font-medium" : "text-muted-foreground"}>{amount || "—"}</p>
-                          {qPct != null && <p className="mt-0.5 text-[11px] font-semibold text-brass">{qPct}%</p>}
-                        </button>
-                      );
-                    })}
+            <div key={year} className="rounded-md border border-border">
+              <button type="button" onClick={() => setOpenYears((prev) => open ? prev.filter((y) => y !== year) : [...prev, year])} className="flex w-full items-center justify-between px-3 py-2 text-left">
+                <span className="text-sm font-semibold">{year}</span>
+                <span className="flex items-center gap-2 text-xs text-muted-foreground">
+                  {stats?.pct != null && <span>Recoverability {stats.pct}%</span>}
+                  <ChevronDown className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} />
+                </span>
+              </button>
+              {open && (
+                <div className="space-y-3 border-t border-border px-3 pb-3 pt-2">
+                  <div>
+                    <p className="mb-1 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Charged</p>
+                    <div className="grid grid-cols-4 gap-2 text-sm">
+                      {quarters.map((q) => {
+                        const amount = feeData[year]?.[q];
+                        const wipAmt = num(feeData[year]?.[q + "_wip"]);
+                        const chAmt = num(amount);
+                        const qPct = wipAmt ? Math.round((chAmt / wipAmt) * 100) : null;
+                        return (
+                          <button key={q} type="button" onClick={() => amount && setSelected({ year, q, kind: "Charged", amount, pct: qPct })} className="rounded border border-border bg-card px-2 py-1.5 text-center hover:border-brass">
+                            <p className="text-[10px] text-muted-foreground">{q}</p>
+                            <p className={amount ? "font-medium" : "text-muted-foreground"}>{amount || "—"}</p>
+                            {qPct != null && <p className="mt-0.5 text-[11px] font-semibold text-brass">{qPct}%</p>}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <div className="rounded-md border border-dashed border-border bg-muted/30 p-3">
+                    <p className="mb-1 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">WIP</p>
+                    <div className="grid grid-cols-4 gap-2 text-sm">
+                      {quarters.map((q) => {
+                        const amount = feeData[year]?.[q + "_wip"];
+                        return (
+                          <button key={q} type="button" onClick={() => amount && setSelected({ year, q, kind: "WIP", amount })} className="rounded border border-border bg-background px-2 py-1.5 text-center hover:border-brass">
+                            <p className="text-[10px] text-muted-foreground">{q}</p>
+                            <p className={amount ? "font-medium" : "text-muted-foreground"}>{amount || "—"}</p>
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                 </div>
-                <div className="rounded-md border border-dashed border-border bg-muted/30 p-3">
-                  <p className="mb-1 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">WIP</p>
-                  <div className="grid grid-cols-4 gap-2 text-sm">
-                    {quarters.map((q) => {
-                      const amount = feeData[year]?.[q + "_wip"];
-                      return (
-                        <button key={q} type="button" onClick={() => amount && setSelected({ year, q, kind: "WIP", amount })} className="rounded border border-border bg-background px-2 py-1.5 text-center hover:border-brass">
-                          <p className="text-[10px] text-muted-foreground">{q}</p>
-                          <p className={amount ? "font-medium" : "text-muted-foreground"}>{amount || "—"}</p>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
+              )}
             </div>
           );
         })}
