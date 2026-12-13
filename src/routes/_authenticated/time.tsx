@@ -49,7 +49,19 @@ function TimePage() {
     }).filter((e) => filter === "all" ? true : filter === "submitted" ? e.submitted : !e.submitted);
   }, [entries, view, filter, today]);
 
-  const chargeable = entries.filter((e) => e.chargeable).reduce((s, e) => s + e.hours, 0);
+  const weekDays = ["Mon", "Tue", "Wed", "Thu", "Fri"];
+  const weekBars = useMemo(() => {
+    const now = new Date();
+    const start = new Date(now); start.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+    return weekDays.map((label, i) => {
+      const d = new Date(start); d.setDate(start.getDate() + i);
+      const key = d.toISOString().slice(0, 10);
+      const dayEntries = entries.filter((e) => e.date === key);
+      const ch = dayEntries.filter((e) => e.chargeable).reduce((s, e) => s + e.hours, 0);
+      const tot = dayEntries.reduce((s, e) => s + e.hours, 0);
+      return { label, pct: tot ? Math.round((ch / tot) * 100) : 0, hours: tot };
+    });
+  }, [entries]);
   const total = entries.reduce((s, e) => s + e.hours, 0);
   const recoverability = total ? Math.round((chargeable / total) * 100) : 0;
   const target = 75;
@@ -96,6 +108,21 @@ function TimePage() {
             <div className="h-full bg-brass" style={{ width: `${Math.min(recoverability, 100)}%` }} />
           </div>
           <p className="mt-2 text-xs text-muted-foreground">Chargeable {chargeable}h · Total {total}h</p>
+        </div>
+
+        <div className="mb-6 rounded-lg border border-border bg-card p-4">
+          <p className="mb-3 text-sm font-medium">Recoverability this week</p>
+          <div className="flex items-end justify-between gap-2 h-32">
+            {weekBars.map((b) => (
+              <div key={b.label} className="flex flex-1 flex-col items-center gap-1">
+                <div className="relative w-full max-w-[48px] flex-1">
+                  <div className="absolute bottom-0 left-0 right-0 rounded-t bg-brass" style={{ height: `${b.pct}%` }} />
+                </div>
+                <span className="text-[10px] text-muted-foreground">{b.label}</span>
+                <span className="text-[10px] font-medium">{b.pct}%</span>
+              </div>
+            ))}
+          </div>
         </div>
 
         <div className="mb-4 flex flex-wrap gap-2">
