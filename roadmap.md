@@ -15,5 +15,9 @@
 - [x] God role with ultimate control (no approvals required).
 - [x] Dashboard personalised by responsible user.
 - [x] CDD personalised by responsible user.
-- [ ] Production deployment and real data migration.
-- [ ] Email/reminder notifications for expiring CDD and overdue reviews.
+- [x] Reminders page listing overdue reviews, CDD alerts and screening due.
+- [x] Connected third party relationships written on create/update.
+- [x] Edit form pre-fills type-specific fields.
+- [x] Screening fields (last screened / next due) on Individuals and Connected parties.
+- [ ] Production deployment and real data migration (see DEPLOY.md).
+- [ ] Wire Reminders to a real email provider for overnight sends.

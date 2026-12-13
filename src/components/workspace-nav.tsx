@@ -38,6 +38,7 @@ export function WorkspaceNav({ active = "Search", onNewRecord }: { active?: stri
           </Link>
         ))}
         {workspace.currentUser.isAdministrator && <Link to="/team" className={active === "Team" ? "text-brass" : "text-ink-foreground/70 hover:text-brass"}>Team</Link>}
+        <Link to="/reminders" className={active === "Reminders" ? "text-brass" : "text-ink-foreground/70 hover:text-brass"}>Reminders</Link>
       </nav>
       <div className="ml-auto flex items-center gap-2">
         {onNewRecord && <Button variant="outline" size="sm" onClick={onNewRecord} className="border-ink-foreground/20 bg-transparent text-ink-foreground hover:bg-ink-foreground/10 hover:text-ink-foreground"><Plus aria-hidden /> New record</Button>}

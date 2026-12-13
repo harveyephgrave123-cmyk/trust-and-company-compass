@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import type { Entity } from "@/lib/entities";
 import type { NodeKind, RecordNode } from "@/lib/relationships";
 import { changedFields, recordFromNode, validateRecord } from "@/lib/record-editing";
-import { submitEntityChange, reviewChange } from "@/lib/workspace.functions";
+import { submitEntityChange, reviewChange, submitRelationshipChange } from "@/lib/workspace.functions";
 import { useWorkspace, workspaceQueryOptions } from "@/lib/workspace-query";
 
 const kinds: NodeKind[] = ["Trust", "Company", "Foundation", "Partnership", "Individual", "ConnectedParty"];
@@ -43,18 +43,30 @@ export function EntityEditor({ open, onOpenChange, node, entity }: { open: boole
   const [saving, setSaving] = useState(false);
   const submit = useServerFn(submitEntityChange);
   const review = useServerFn(reviewChange);
+  const submitRel = useServerFn(submitRelationshipChange);
   const queryClient = useQueryClient();
   const workspace = useWorkspace();
   const isGod = workspace.currentUser.isGod;
 
   useEffect(() => {
     if (!open) return;
-    setForm({ ...recordFromNode(node), ...(entity ? {
+    const base = { ...recordFromNode(node), ...(entity ? {
       jurisdiction: entity.jurisdiction,
       status: entity.status,
       risk: entity.risk,
       administrator: entity.administrator,
-    } : {}) });
+    } : {}) };
+    // Pre-fill type-specific fields when editing
+    if (entity) {
+      if ((entity as any).connections) base["connections"] = (entity as any).connections;
+      if ((entity as any).connectionNature) base["connectionNature"] = (entity as any).connectionNature;
+      if ((entity as any).relevance) base["relevance"] = (entity as any).relevance;
+      if ((entity as any).connectionFrom) base["connectionFrom"] = (entity as any).connectionFrom;
+      if ((entity as any).partyType) base["partyType"] = (entity as any).partyType;
+      if ((entity as any).lastScreened) base["lastScreened"] = (entity as any).lastScreened;
+      if ((entity as any).nextScreening) base["nextScreening"] = (entity as any).nextScreening;
+    }
+    setForm(base);
     setReason("");
   }, [open, node, entity]);
 
@@ -80,6 +92,16 @@ export function EntityEditor({ open, onOpenChange, node, entity }: { open: boole
       const result = await submit({ data: { entityId: node?.id ?? crypto.randomUUID(), operation: node ? "update" : "create", changes, reason: isGod ? (reason.trim() || "Applied by God") : reason.trim() } });
       if (isGod && result?.id) {
         await review({ data: { changeId: result.id, decision: "approved" } });
+      }
+      // Write formal relationships for ConnectedParty connections
+      if (kind === "ConnectedParty" && Array.isArray(after["connections"])) {
+        const partyId = node?.id ?? (result as any)?.entityId;
+        for (const conn of after["connections"] as { id: string; name: string }[]) {
+          if (!conn.id || !partyId) continue;
+          try {
+            await submitRel({ data: { relationshipId: crypto.randomUUID(), operation: "create", changes: { from: partyId, to: conn.id, role: String(after["connectionNature"] || "Connected"), detail: String(after["relevance"] || "") }, reason: isGod ? "Applied by God" : reason.trim() } });
+          } catch { /* relationship may already exist */ }
+        }
       }
       await queryClient.invalidateQueries({ queryKey: workspaceQueryOptions.queryKey });
       toast.success(node ? "Change submitted for approval" : "New record submitted for approval");
@@ -132,6 +154,8 @@ export function EntityEditor({ open, onOpenChange, node, entity }: { open: boole
               <div className="space-y-2 sm:col-span-2"><Label>Address</Label><Input value={String(form["address"] ?? "")} onChange={(e) => set("address", e.target.value)} /></div>
               <div className="space-y-2"><Label>ID type</Label><Input value={String(form["idType"] ?? "")} onChange={(e) => set("idType", e.target.value)} placeholder="Passport, Driving licence…" /></div>
               <div className="space-y-2"><Label>ID number</Label><Input value={String(form["idNumber"] ?? "")} onChange={(e) => set("idNumber", e.target.value)} /></div>
+              <div className="space-y-2"><Label>Last screened</Label><Input type="date" value={String(form["lastScreened"] ?? "")} onChange={(e) => set("lastScreened", e.target.value)} /></div>
+              <div className="space-y-2"><Label>Next screening due</Label><Input type="date" value={String(form["nextScreening"] ?? "")} onChange={(e) => set("nextScreening", e.target.value)} /></div>
             </>}
 
             {(kind === "Foundation" || kind === "Partnership") && <>
@@ -168,6 +192,8 @@ export function EntityEditor({ open, onOpenChange, node, entity }: { open: boole
               <div className="space-y-2 sm:col-span-2"><Label>Relevance</Label><Textarea value={String(form["relevance"] ?? "")} onChange={(e) => set("relevance", e.target.value)} placeholder="Why this party is relevant to us even though we do not administer them" /></div>
               <div className="space-y-2"><Label>Date connection established</Label><Input type="date" value={String(form["connectionFrom"] ?? "")} onChange={(e) => set("connectionFrom", e.target.value)} /></div>
               <div className="space-y-2"><Label>Jurisdiction</Label><Input value={String(form["jurisdiction"] ?? "")} onChange={(e) => set("jurisdiction", e.target.value)} /></div>
+              <div className="space-y-2"><Label>Last screened</Label><Input type="date" value={String(form["lastScreened"] ?? "")} onChange={(e) => set("lastScreened", e.target.value)} /></div>
+              <div className="space-y-2"><Label>Next screening due</Label><Input type="date" value={String(form["nextScreening"] ?? "")} onChange={(e) => set("nextScreening", e.target.value)} /></div>
             </>}
           </div>
           {isGod ? null : <div className="space-y-2"><Label htmlFor="change-reason">Reason for change</Label><Textarea id="change-reason" value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Why is this change needed?" required /></div>}
