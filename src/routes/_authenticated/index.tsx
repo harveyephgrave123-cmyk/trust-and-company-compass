@@ -504,7 +504,7 @@ function FeesSection({ entity }: { entity: Entity }) {
     <section className="border-b border-border py-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-semibold">Fees</h3>
-        <span className="rounded bg-brass/15 px-2 py-0.5 text-xs font-semibold text-brass">{basis}</span>
+        <span className="rounded bg-brass/15 px-2 py-0.5 text-xs font-semibold text-brass">{basis} · updated</span>
       </div>
       <p className="mb-4 text-xs text-muted-foreground">
         Basis: {basis} · Fee agreement: {agreement ? <span className="text-foreground">{agreement}</span> : "Not linked"}
