@@ -501,24 +501,92 @@ function MinutesSection() {
 }
 
 function ActionsTab({ entity }: { entity?: Entity }) {
+  type Update = { id: string; text: string; date: string };
+  type Action = { id: string; title: string; description: string; status: string; updates: Update[] };
+  const [actions, setActions] = useState<Action[]>(() =>
+    (entity?.actions ?? []).map((a, i) => ({
+      id: `existing-${i}`,
+      title: a.title,
+      description: a.owner ? `Owner: ${a.owner}` : "",
+      status: a.priority === "High" ? "Open" : "In progress",
+      updates: [],
+    }))
+  );
+  const [adding, setAdding] = useState(false);
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [status, setStatus] = useState("Open");
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [updateText, setUpdateText] = useState("");
+
+  const addAction = () => {
+    if (!title.trim()) return;
+    setActions((prev) => [{ id: crypto.randomUUID(), title: title.trim(), description: description.trim(), status, updates: [] }, ...prev]);
+    setTitle(""); setDescription(""); setStatus("Open"); setAdding(false);
+  };
+
+  const addUpdate = (id: string) => {
+    if (!updateText.trim()) return;
+    setActions((prev) => prev.map((a) => a.id === id ? { ...a, updates: [{ id: crypto.randomUUID(), text: updateText.trim(), date: new Date().toISOString().slice(0, 10) }, ...a.updates] } : a));
+    setUpdateText("");
+  };
+
   if (!entity) return <p className="text-sm text-muted-foreground">No actions recorded.</p>;
+
   return (
     <article className="space-y-4">
-      <h2 className="font-display text-2xl">Outstanding actions</h2>
-      {entity.actions.length ? (
-        <ul className="divide-y divide-border rounded-lg border border-border bg-card">
-          {entity.actions.map((action) => (
-            <li key={action.title} className="flex flex-wrap items-baseline justify-between gap-x-5 gap-y-1 px-4 py-3 text-sm">
-              <div>
-                <p>{action.title}</p>
-                <p className="text-xs text-muted-foreground">{action.owner}</p>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${riskClass[action.priority]}`}>{action.priority}</span>
-                <span className="text-xs text-muted-foreground">Due {fmt(action.due)}</span>
-              </div>
-            </li>
-          ))}
+      <div className="flex items-center justify-between">
+        <h2 className="font-display text-2xl">Outstanding actions</h2>
+        <Button size="sm" onClick={() => setAdding((v) => !v)}>{adding ? "Cancel" : "Add action"}</Button>
+      </div>
+      {adding && (
+        <div className="space-y-2 rounded-lg border border-border bg-card p-4">
+          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title" className="w-full rounded border border-border bg-background px-3 py-2 text-sm" />
+          <textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Description" rows={2} className="w-full rounded border border-border bg-background px-3 py-2 text-sm" />
+          <select value={status} onChange={(e) => setStatus(e.target.value)} className="rounded border border-border bg-background px-2 py-1.5 text-sm">
+            {["Open", "In progress", "Waiting", "Done"].map((s) => <option key={s}>{s}</option>)}
+          </select>
+          <Button size="sm" onClick={addAction}>Save action</Button>
+        </div>
+      )}
+      {actions.length ? (
+        <ul className="space-y-2">
+          {actions.map((action) => {
+            const open = openId === action.id;
+            return (
+              <li key={action.id} className="rounded-lg border border-border bg-card">
+                <button type="button" onClick={() => setOpenId(open ? null : action.id)} className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left">
+                  <div>
+                    <p className="text-sm font-medium">{action.title}</p>
+                    <p className="text-xs text-muted-foreground">{action.description || "No description"}</p>
+                  </div>
+                  <span className="flex items-center gap-2">
+                    <span className="rounded bg-brass/15 px-2 py-0.5 text-[10px] font-semibold text-brass">{action.status}</span>
+                    <ChevronDown className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} />
+                  </span>
+                </button>
+                {open && (
+                  <div className="border-t border-border px-4 py-3">
+                    <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Updates</p>
+                    {action.updates.length ? (
+                      <ul className="mb-3 space-y-2">
+                        {action.updates.map((u) => (
+                          <li key={u.id} className="text-sm">
+                            <span className="text-xs text-muted-foreground">{fmt(u.date)}</span>
+                            <p>{u.text}</p>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : <p className="mb-3 text-sm text-muted-foreground">No updates yet</p>}
+                    <div className="flex gap-2">
+                      <input value={openId === action.id ? updateText : ""} onChange={(e) => setUpdateText(e.target.value)} placeholder="Add an update" className="flex-1 rounded border border-border bg-background px-3 py-1.5 text-sm" />
+                      <Button size="sm" onClick={() => addUpdate(action.id)}>Add</Button>
+                    </div>
+                  </div>
+                )}
+              </li>
+            );
+          })}
         </ul>
       ) : <p className="text-sm text-muted-foreground">No outstanding actions</p>}
     </article>
