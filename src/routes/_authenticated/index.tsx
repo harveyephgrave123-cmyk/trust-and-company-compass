@@ -481,6 +481,7 @@ function FeesSection({ entity }: { entity: Entity }) {
   const agreement = feeData.agreement;
   const specials = (feeData.special as { label: string; amount: string; date: string }[]) ?? [];
   const discounts = (feeData.discounts as { label: string; amount: string }[]) ?? [];
+  const [selected, setSelected] = useState<{ year: number; q: string; kind: "Charged" | "WIP"; amount: string; pct?: number | null } | null>(null);
 
   const num = (v: unknown) => {
     if (typeof v !== "string") return 0;
@@ -499,6 +500,25 @@ function FeesSection({ entity }: { entity: Entity }) {
   const totalWip = yearStats.reduce((s, y) => s + y.wip, 0);
   const totalCharged = yearStats.reduce((s, y) => s + y.charged, 0);
   const overallPct = totalWip ? Math.round((totalCharged / totalWip) * 100) : null;
+
+  const download = (item: NonNullable<typeof selected>) => {
+    const text = `${entity.name}\n${item.kind} — ${item.year} ${item.q}\nAmount: ${item.amount}${item.pct != null ? `\nRecoverability: ${item.pct}%` : ""}\nBasis: ${basis}\n`;
+    const blob = new Blob([text], { type: "text/plain" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${entity.name}-${item.kind}-${item.year}-${item.q}.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const printItem = (item: NonNullable<typeof selected>) => {
+    const w = window.open("", "_blank", "width=600,height=400");
+    if (!w) return;
+    w.document.write(`<html><head><title>${item.kind} ${item.year} ${item.q}</title></head><body style="font-family:sans-serif;padding:24px"><h2>${entity.name}</h2><p>${item.kind} — ${item.year} ${item.q}</p><p><strong>${item.amount}</strong></p>${item.pct != null ? `<p>Recoverability: ${item.pct}%</p>` : ""}<p>Basis: ${basis}</p></body></html>`);
+    w.document.close();
+    w.print();
+  };
 
   return (
     <section className="border-b border-border py-5">
@@ -537,11 +557,11 @@ function FeesSection({ entity }: { entity: Entity }) {
                       const chAmt = num(amount);
                       const qPct = wipAmt ? Math.round((chAmt / wipAmt) * 100) : null;
                       return (
-                        <div key={q} className="rounded border border-border bg-card px-2 py-1.5 text-center">
+                        <button key={q} type="button" onClick={() => amount && setSelected({ year, q, kind: "Charged", amount, pct: qPct })} className="rounded border border-border bg-card px-2 py-1.5 text-center hover:border-brass">
                           <p className="text-[10px] text-muted-foreground">{q}</p>
                           <p className={amount ? "font-medium" : "text-muted-foreground"}>{amount || "—"}</p>
                           {qPct != null && <p className="mt-0.5 text-[11px] font-semibold text-brass">{qPct}%</p>}
-                        </div>
+                        </button>
                       );
                     })}
                   </div>
@@ -552,10 +572,10 @@ function FeesSection({ entity }: { entity: Entity }) {
                     {quarters.map((q) => {
                       const amount = feeData[year]?.[q + "_wip"];
                       return (
-                        <div key={q} className="rounded border border-border bg-background px-2 py-1.5 text-center">
+                        <button key={q} type="button" onClick={() => amount && setSelected({ year, q, kind: "WIP", amount })} className="rounded border border-border bg-background px-2 py-1.5 text-center hover:border-brass">
                           <p className="text-[10px] text-muted-foreground">{q}</p>
                           <p className={amount ? "font-medium" : "text-muted-foreground"}>{amount || "—"}</p>
-                        </div>
+                        </button>
                       );
                     })}
                   </div>
@@ -565,6 +585,21 @@ function FeesSection({ entity }: { entity: Entity }) {
           );
         })}
       </div>
+      {selected && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={() => setSelected(null)}>
+          <div className="w-full max-w-sm rounded-lg border border-border bg-card p-5 shadow-lg" onClick={(e) => e.stopPropagation()}>
+            <h3 className="font-display text-xl">{selected.kind} — {selected.year} {selected.q}</h3>
+            <p className="mt-1 text-sm text-muted-foreground">{entity.name}</p>
+            <p className="mt-4 text-2xl font-medium">{selected.amount}</p>
+            {selected.pct != null && <p className="mt-1 text-sm text-brass">Recoverability {selected.pct}%</p>}
+            <div className="mt-5 flex gap-2">
+              <Button size="sm" onClick={() => download(selected)}>Download</Button>
+              <Button size="sm" variant="outline" onClick={() => printItem(selected)}>Print</Button>
+              <Button size="sm" variant="ghost" className="ml-auto" onClick={() => setSelected(null)}>Close</Button>
+            </div>
+          </div>
+        </div>
+      )}
       {specials.length > 0 && (
         <div className="mt-4">
           <h4 className="mb-1 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Special fees</h4>
