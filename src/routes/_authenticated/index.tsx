@@ -19,7 +19,7 @@ export const Route = createFileRoute("/_authenticated/")({
   validateSearch: zodValidator(z.object({
     q: fallback(z.string(), "").default(""),
     id: fallback(z.string(), "").default(""),
-    tab: fallback(z.enum(["overview", "compliance", "map", "history", "fees"]), "overview").default("overview"),
+    tab: fallback(z.enum(["overview", "compliance", "fees", "actions", "map", "history"]), "overview").default("overview"),
   })),
   head: () => ({
     meta: [
@@ -46,7 +46,7 @@ const checkClass: Record<Check, string> = {
 };
 const TODAY = "2026-11-27";
 
-type Search = { q: string; id: string; tab: "overview" | "compliance" | "map" | "history" | "fees" };
+type Search = { q: string; id: string; tab: "overview" | "compliance" | "fees" | "actions" | "map" | "history" };
 type SearchProps = { q: string; onQuery: (v: string) => void; onClear: () => void };
 
 function Index() {
@@ -176,14 +176,14 @@ function Results({ q, id, tab, onQuery, onClear, onEmptySearch }: SearchProps & 
         {node ? (
           <div key={`${node.id}:${q}`} className="space-y-3">
             <div role="tablist" className="flex gap-1 border-b border-border">
-              {([{ id: "overview", label: "Overview" }, { id: "compliance", label: "Compliance" }, { id: "fees", label: "Fees" }, { id: "map", label: "Relationship map" }, { id: "history", label: "Entity History" }] as const)
+              {([{ id: "overview", label: "Overview" }, { id: "compliance", label: "Compliance" }, { id: "fees", label: "Fees" }, { id: "actions", label: "Actions" }, { id: "map", label: "Relationship map" }, { id: "history", label: "Entity History" }] as const)
                 .filter((t) => t.id !== "fees" || (node.kind !== "Individual" && node.kind !== "ConnectedParty"))
                 .map((t) => (
                 <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)} className={`-mb-px border-b-2 px-4 py-2 text-sm ${tab === t.id ? "border-brass text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}>{t.label}</button>
               ))}
               <Button variant="outline" size="sm" className="ml-auto mb-1" onClick={() => setEditing(true)}>Edit record</Button>
             </div>
-            {tab === "history" ? <EntityHistory entityId={node.id} /> : tab === "map" ? <ClientOnly fallback={<div className="flex h-[520px] items-center justify-center rounded-xl border border-border bg-card text-sm text-muted-foreground">Preparing relationship map…</div>}><RelationshipMap recordId={node.id} nodes={workspace.nodes} relationships={workspace.relationships} onOpenRecord={open} /></ClientOnly> : tab === "compliance" ? <ComplianceTab id={node.id} name={node.name} kind={node.kind} /> : tab === "fees" ? <FeesSection entity={selected ?? { id: node.id, name: node.name, type: node.kind } as any} /> : selected ? <Summary e={selected} open={open} onCompliance={() => setTab("compliance")} /> : <NodeSummary n={node} open={open} onCompliance={() => setTab("compliance")} />}
+            {tab === "history" ? <EntityHistory entityId={node.id} /> : tab === "map" ? <ClientOnly fallback={<div className="flex h-[520px] items-center justify-center rounded-xl border border-border bg-card text-sm text-muted-foreground">Preparing relationship map…</div>}><RelationshipMap recordId={node.id} nodes={workspace.nodes} relationships={workspace.relationships} onOpenRecord={open} /></ClientOnly> : tab === "compliance" ? <ComplianceTab id={node.id} name={node.name} kind={node.kind} /> : tab === "fees" ? <FeesSection entity={selected ?? { id: node.id, name: node.name, type: node.kind } as any} /> : tab === "actions" ? <ActionsTab entity={selected} /> : selected ? <Summary e={selected} open={open} onCompliance={() => setTab("compliance")} /> : <NodeSummary n={node} open={open} onCompliance={() => setTab("compliance")} />}
           </div>
         ) : null}
         <EntityEditor open={editing && Boolean(node)} onOpenChange={setEditing} node={node} entity={selected} />
@@ -505,6 +505,31 @@ function MinutesSection() {
   );
 }
 
+function ActionsTab({ entity }: { entity?: Entity }) {
+  if (!entity) return <p className="text-sm text-muted-foreground">No actions recorded.</p>;
+  return (
+    <article className="space-y-4">
+      <h2 className="font-display text-2xl">Outstanding actions</h2>
+      {entity.actions.length ? (
+        <ul className="divide-y divide-border rounded-lg border border-border bg-card">
+          {entity.actions.map((action) => (
+            <li key={action.title} className="flex flex-wrap items-baseline justify-between gap-x-5 gap-y-1 px-4 py-3 text-sm">
+              <div>
+                <p>{action.title}</p>
+                <p className="text-xs text-muted-foreground">{action.owner}</p>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${riskClass[action.priority]}`}>{action.priority}</span>
+                <span className="text-xs text-muted-foreground">Due {fmt(action.due)}</span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : <p className="text-sm text-muted-foreground">No outstanding actions</p>}
+    </article>
+  );
+}
+
 function FeesSection({ entity }: { entity: Entity }) {
   const years = [2024, 2025, 2026];
   const quarters = ["Q1", "Q2", "Q3", "Q4"];
@@ -713,6 +738,7 @@ function TrustSummary({ e, open, onCompliance }: { e: Entity; open: (id: string)
     <article className="mx-auto w-full max-w-4xl text-foreground">
       <header className="border-b border-border pt-3 pb-6">
         <h2 className="break-words font-display text-3xl sm:text-4xl">{e.name}</h2>
+        <p className="mt-1 text-sm text-muted-foreground">{e.ref}</p>
         <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
           <div><dt className="mb-1.5 text-xs text-muted-foreground">Risk Rating</dt><dd><span className={`rounded px-2 py-1 text-sm font-medium ${riskClass[e.risk]}`}>{e.risk}</span></dd></div>
           <div><dt className="mb-1.5 text-xs text-muted-foreground">Status</dt><dd className="text-sm font-medium">{e.status}</dd></div>
@@ -753,19 +779,6 @@ function TrustSummary({ e, open, onCompliance }: { e: Entity; open: (id: string)
       </section>
 
       <section className="border-b border-border py-5">
-        <h3 className="mb-2 text-sm font-semibold">Outstanding Actions</h3>
-        {e.actions.length ? <ul className="divide-y divide-border">
-          {e.actions.map((action) => <li key={action.title} className="flex flex-wrap items-baseline justify-between gap-x-5 gap-y-1 py-3 text-sm">
-            <span className="min-w-0 flex-1 basis-64 break-words">{action.title}</span>
-            <div className="flex items-center gap-2 shrink-0">
-              <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${riskClass[action.priority]}`}>{action.priority}</span>
-              <span className="text-xs text-muted-foreground">Due {fmt(action.due)}</span>
-            </div>
-          </li>)}
-        </ul> : <p className="py-2 text-sm text-muted-foreground">No outstanding actions</p>}
-      </section>
-
-      <section className="border-b border-border py-5">
         <h3 className="mb-2 text-sm font-semibold">Recent Documents</h3>
         {e.documents.length ? <ul className="divide-y divide-border">
           {e.documents.map((document) => <li key={document.name} className="flex justify-between gap-3 py-3 text-sm">
@@ -778,15 +791,6 @@ function TrustSummary({ e, open, onCompliance }: { e: Entity; open: (id: string)
       <MinutesSection />
 
       <div className="pt-3">
-        <TrustDisclosure id={`trust-compliance-${e.id}`} title="Compliance details">
-          <ComplianceSummary id={e.id} onOpen={onCompliance} />
-        </TrustDisclosure>
-        <TrustDisclosure id={`trust-action-details-${e.id}`} title="Action details">
-          <ul className="space-y-4 text-sm">{e.actions.map((action) => <li key={action.title}><p>{action.title}</p><p className="mt-1 text-xs text-muted-foreground">{action.owner} · {action.priority} priority · Due {fmt(action.due)}</p></li>)}</ul>
-        </TrustDisclosure>
-        <TrustDisclosure id={`trust-document-details-${e.id}`} title="Document details">
-          <ul className="space-y-4 text-sm">{e.documents.map((document) => <li key={document.name}><p>{document.name}</p><p className="mt-1 text-xs text-muted-foreground">{document.kind} · {fmt(document.date)}</p></li>)}</ul>
-        </TrustDisclosure>
         <ConnectedThirdParties entityId={e.id} open={open} />
         <RelatedRecords id={e.id} open={open} />
       </div>
