@@ -19,7 +19,7 @@ export const Route = createFileRoute("/_authenticated/")({
   validateSearch: zodValidator(z.object({
     q: fallback(z.string(), "").default(""),
     id: fallback(z.string(), "").default(""),
-    tab: fallback(z.enum(["overview", "compliance", "map", "history"]), "overview").default("overview"),
+    tab: fallback(z.enum(["overview", "compliance", "map", "history", "fees"]), "overview").default("overview"),
   })),
   head: () => ({
     meta: [
@@ -46,7 +46,7 @@ const checkClass: Record<Check, string> = {
 };
 const TODAY = "2026-11-27";
 
-type Search = { q: string; id: string; tab: "overview" | "compliance" | "map" | "history" };
+type Search = { q: string; id: string; tab: "overview" | "compliance" | "map" | "history" | "fees" };
 type SearchProps = { q: string; onQuery: (v: string) => void; onClear: () => void };
 
 function Index() {
@@ -176,12 +176,12 @@ function Results({ q, id, tab, onQuery, onClear, onEmptySearch }: SearchProps & 
         {node ? (
           <div key={`${node.id}:${q}`} className="space-y-3">
             <div role="tablist" className="flex gap-1 border-b border-border">
-              {([{ id: "overview", label: "Overview" }, { id: "compliance", label: "Compliance" }, { id: "map", label: "Relationship map" }, { id: "history", label: "Entity History" }] as const).map((t) => (
+              {([{ id: "overview", label: "Overview" }, { id: "compliance", label: "Compliance" }, { id: "fees", label: "Fees" }, { id: "map", label: "Relationship map" }, { id: "history", label: "Entity History" }] as const).map((t) => (
                 <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)} className={`-mb-px border-b-2 px-4 py-2 text-sm ${tab === t.id ? "border-brass text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}>{t.label}</button>
               ))}
               <Button variant="outline" size="sm" className="ml-auto mb-1" onClick={() => setEditing(true)}>Edit record</Button>
             </div>
-            {tab === "history" ? <EntityHistory entityId={node.id} /> : tab === "map" ? <ClientOnly fallback={<div className="flex h-[520px] items-center justify-center rounded-xl border border-border bg-card text-sm text-muted-foreground">Preparing relationship map…</div>}><RelationshipMap recordId={node.id} nodes={workspace.nodes} relationships={workspace.relationships} onOpenRecord={open} /></ClientOnly> : tab === "compliance" ? <ComplianceTab id={node.id} name={node.name} kind={node.kind} /> : selected ? <Summary e={selected} open={open} onCompliance={() => setTab("compliance")} /> : <NodeSummary n={node} open={open} onCompliance={() => setTab("compliance")} />}
+            {tab === "history" ? <EntityHistory entityId={node.id} /> : tab === "map" ? <ClientOnly fallback={<div className="flex h-[520px] items-center justify-center rounded-xl border border-border bg-card text-sm text-muted-foreground">Preparing relationship map…</div>}><RelationshipMap recordId={node.id} nodes={workspace.nodes} relationships={workspace.relationships} onOpenRecord={open} /></ClientOnly> : tab === "compliance" ? <ComplianceTab id={node.id} name={node.name} kind={node.kind} /> : tab === "fees" ? <FeesSection entity={selected ?? { id: node.id, name: node.name, type: node.kind } as any} /> : selected ? <Summary e={selected} open={open} onCompliance={() => setTab("compliance")} /> : <NodeSummary n={node} open={open} onCompliance={() => setTab("compliance")} />}
           </div>
         ) : null}
         <EntityEditor open={editing && Boolean(node)} onOpenChange={setEditing} node={node} entity={selected} />
@@ -621,7 +621,6 @@ function TrustSummary({ e, open, onCompliance }: { e: Entity; open: (id: string)
       </section>
 
       <MinutesSection />
-      <FeesSection entity={e} />
 
       <div className="pt-3">
         <TrustDisclosure id={`trust-details-${e.id}`} title={`${e.type} details`}>
