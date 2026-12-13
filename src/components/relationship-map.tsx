@@ -44,6 +44,8 @@ export function RelationshipMap({ recordId, nodes, relationships, onOpenRecord }
   const markerId = `relationship-arrow-${useId().replace(/:/g, "")}`;
   const nodeMap = useMemo(() => new Map(nodes.map((node) => [node.id, node])), [nodes]);
   const focus = nodeMap.get(focusId) ?? nodeMap.get(recordId) ?? nodes[0]!;
+  const layout = useMemo(() => buildRelationshipMap(focusId, depth, nodeMap, relationships), [focusId, depth, nodeMap, relationships]);
+
   const downloadMap = () => {
     const lines = layout.nodes.map((n) => `${n.name} (${n.kind})`);
     const edges = layout.edges.map((e) => `${e.source} → ${e.target} (${e.role})`);
