@@ -473,6 +473,59 @@ function MinutesSection() {
   );
 }
 
+function FeesSection({ entity }: { entity: Entity }) {
+  const years = [2024, 2025, 2026];
+  const quarters = ["Q1", "Q2", "Q3", "Q4"];
+  const feeData = (entity as any).fees ?? {};
+  const basis = feeData.basis ?? "Not set";
+  const agreement = feeData.agreement;
+  const specials = (feeData.special as { label: string; amount: string; date: string }[]) ?? [];
+
+  return (
+    <section className="border-b border-border py-5">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-sm font-semibold">Fees</h3>
+        <span className="rounded bg-brass/15 px-2 py-0.5 text-xs font-semibold text-brass">{basis}</span>
+      </div>
+      <p className="mb-4 text-xs text-muted-foreground">
+        Basis: {basis} · Fee agreement: {agreement ? <span className="text-foreground">{agreement}</span> : "Not linked"}
+      </p>
+      <div className="space-y-4">
+        {years.map((year) => (
+          <div key={year}>
+            <h4 className="mb-1 text-xs font-semibold uppercase tracking-widest text-muted-foreground">{year}</h4>
+            <div className="grid grid-cols-4 gap-2 text-sm">
+              {quarters.map((q) => {
+                const amount = feeData[year]?.[q];
+                return (
+                  <div key={q} className="rounded border border-border bg-card px-2 py-1.5 text-center">
+                    <p className="text-[10px] text-muted-foreground">{q}</p>
+                    <p className={amount ? "font-medium" : "text-muted-foreground"}>{amount || "—"}</p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+      {specials.length > 0 && (
+        <div className="mt-4">
+          <h4 className="mb-1 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Special fees</h4>
+          <ul className="divide-y divide-border">
+            {specials.map((s) => (
+              <li key={s.label} className="flex justify-between py-1.5 text-sm">
+                <span>{s.label}</span>
+                <span>{s.amount} · {fmt(s.date)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {!specials.length && <p className="mt-3 text-xs text-muted-foreground">No special fees raised</p>}
+    </section>
+  );
+}
+
 function TrustSummary({ e, open, onCompliance }: { e: Entity; open: (id: string) => void; onCompliance: () => void }) {
   const review = nextReview(complianceFor(e.id));
   const parties: { title: string; list: Party[] }[] = e.type === "Company" ? [
@@ -539,6 +592,7 @@ function TrustSummary({ e, open, onCompliance }: { e: Entity; open: (id: string)
       </section>
 
       <MinutesSection />
+      <FeesSection entity={e} />
 
       <div className="pt-3">
         <TrustDisclosure id={`trust-details-${e.id}`} title={`${e.type} details`}>

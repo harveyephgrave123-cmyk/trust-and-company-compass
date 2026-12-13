@@ -128,7 +128,7 @@ export function EntityEditor({ open, onOpenChange, node, entity }: { open: boole
             {Object.entries(fieldLabels).filter(([key]) => !["name", "ref"].includes(key) && (kind !== "Individual" || key === "detail") && !(kind === "ConnectedParty" && key === "administrator")).map(([key, label]) => (
               <div key={key} className={`space-y-2 ${key === "detail" ? "sm:col-span-2" : ""}`}><Label htmlFor={`record-${key}`}>{label}</Label><Input id={`record-${key}`} value={String(form[key] ?? "")} onChange={(event) => set(key, event.target.value)} /></div>
             ))}
-            {kind !== "Individual" && kind !== "Partnership" && <div className="space-y-2"><Label>Risk rating</Label><Select value={String(form["risk"] ?? "Low")} onValueChange={(value) => set("risk", value)}><SelectTrigger aria-label="Risk rating"><SelectValue /></SelectTrigger><SelectContent>{["Low", "Medium", "High"].map((risk) => <SelectItem key={risk} value={risk}>{risk}</SelectItem>)}</SelectContent></Select></div>}
+            {kind !== "Individual" && kind !== "ConnectedParty" && <div className="space-y-2"><Label>Fee basis</Label><Select value={String(form["feeBasis"] ?? "Not set")} onValueChange={(v) => set("feeBasis", v)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{["Fixed", "Time spent", "Charged in advance", "Not set"].map((b) => <SelectItem key={b} value={b}>{b}</SelectItem>)}</SelectContent></Select></div>}
 
             {kind === "Trust" && <>
               <div className="space-y-2"><Label>Date settled</Label><Input type="date" value={String(form["settled"] ?? "")} onChange={(e) => set("settled", e.target.value)} /></div>
