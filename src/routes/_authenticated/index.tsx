@@ -115,6 +115,7 @@ function Landing({ q, onQuery, onClear, onEmptySearch, onNewRecord }: SearchProp
         <h1 className="font-display text-5xl tracking-tight text-foreground sm:text-6xl">Lighter</h1>
         <nav className="mt-3 flex flex-wrap justify-center gap-x-6 gap-y-2 text-xs text-muted-foreground">
           <Link to="/dashboard" className="transition-colors hover:text-foreground">Dashboard</Link>
+          <Link to="/time" className="transition-colors hover:text-foreground">My Time</Link>
           <Link to="/documents" search={{ q: "", cat: "", tag: "" }} className="transition-colors hover:text-foreground">Documents</Link>
           <Link to="/cdd" search={{ view: "all", q: "" }} className="transition-colors hover:text-foreground">CDD</Link>
           <Link to="/ledger" search={{ q: "", entity: "" }} className="transition-colors hover:text-foreground">Ledger</Link>
