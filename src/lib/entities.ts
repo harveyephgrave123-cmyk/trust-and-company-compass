@@ -20,6 +20,13 @@ export interface Entity {
   reviews: { label: string; due: string }[];
   actions: { title: string; owner: string; due: string; priority: Risk }[];
   documents: { name: string; kind: string; date: string }[];
+  fees?: {
+    basis?: string;
+    agreement?: string;
+    special?: { label: string; amount: string; date: string }[];
+    discounts?: { label: string; amount: string }[];
+    [year: number]: { [quarter: string]: string };
+  };
 }
 
 export const entities: Entity[] = [
@@ -51,6 +58,15 @@ export const entities: Entity[] = [
       { name: "Letter of Wishes", kind: "Wishes", date: "2020-08-03" },
       { name: "Q2 Investment Report", kind: "Report", date: "2026-07-15" },
     ],
+    fees: {
+      basis: "Fixed",
+      agreement: "Fee agreement 2024",
+      2024: { Q1: "£2,500", Q1_wip: "£2,800", Q2: "£2,500", Q2_wip: "£2,400", Q3: "£2,500", Q3_wip: "£2,900", Q4: "£2,500", Q4_wip: "£2,600" },
+      2025: { Q1: "£2,750", Q1_wip: "£3,100", Q2: "£2,750", Q2_wip: "£2,600", Q3: "£2,750", Q3_wip: "£2,800", Q4: "£2,750", Q4_wip: "£3,000" },
+      2026: { Q1: "£3,000", Q1_wip: "£3,200", Q2: "£3,000", Q2_wip: "£2,900", Q3: "£3,000", Q3_wip: "£3,400", Q4: "—" },
+      special: [{ label: "Distribution advice", amount: "£850", date: "2026-06-30" }],
+      discounts: [{ label: "Loyalty", amount: "£200" }],
+    },
   },
   {
     id: "c-sarnia", name: "Sarnia Holdings Limited", type: "Company", ref: "CO-01187",
@@ -77,6 +93,15 @@ export const entities: Entity[] = [
       { name: "Register of Members", kind: "Register", date: "2026-03-10" },
       { name: "Board Minutes — Sep 2026", kind: "Minutes", date: "2026-09-18" },
     ],
+    fees: {
+      basis: "Time spent",
+      agreement: "Engagement letter 2023",
+      2024: { Q1: "£4,200", Q1_wip: "£5,100", Q2: "£3,800", Q2_wip: "£4,200", Q3: "£5,100", Q3_wip: "£5,800", Q4: "£4,600", Q4_wip: "£4,900" },
+      2025: { Q1: "£4,800", Q1_wip: "£5,400", Q2: "£5,200", Q2_wip: "£6,100", Q3: "£4,900", Q3_wip: "£5,200", Q4: "£5,500", Q4_wip: "£5,800" },
+      2026: { Q1: "£5,100", Q1_wip: "£5,600", Q2: "£4,700", Q2_wip: "£5,100", Q3: "£5,400", Q3_wip: "£6,200", Q4: "—" },
+      special: [{ label: "Property acquisition", amount: "£2,200", date: "2026-08-12" }],
+      discounts: [{ label: "Volume", amount: "£400" }],
+    },
   },
   {
     id: "t-lemarchant", name: "Le Marchant Charitable Trust", type: "Trust", ref: "TR-00508",
@@ -88,6 +113,13 @@ export const entities: Entity[] = [
     reviews: [{ label: "Annual trust review", due: "2027-03-01" }],
     actions: [{ title: "Prepare 2026 grant schedule", owner: "C. Le Page", due: "2026-12-01", priority: "Low" }],
     documents: [{ name: "Trust Deed", kind: "Deed", date: "2015-11-20" }, { name: "Grant Report 2025", kind: "Report", date: "2026-02-14" }],
+    fees: {
+      basis: "Charged in advance",
+      agreement: "Charitable fee schedule",
+      2024: { Q1: "£1,200", Q1_wip: "£1,100", Q2: "£1,200", Q2_wip: "£1,300", Q3: "£1,200", Q3_wip: "£1,150", Q4: "£1,200", Q4_wip: "£1,250" },
+      2025: { Q1: "£1,250", Q1_wip: "£1,200", Q2: "£1,250", Q2_wip: "£1,400", Q3: "£1,250", Q3_wip: "£1,200", Q4: "£1,250", Q4_wip: "£1,300" },
+      2026: { Q1: "£1,300", Q1_wip: "£1,250", Q2: "£1,300", Q2_wip: "£1,350", Q3: "£1,300", Q3_wip: "£1,400", Q4: "—" },
+    },
   },
   {
     id: "c-havelet", name: "Havelet Property Co. Ltd", type: "Company", ref: "CO-01302",
@@ -99,6 +131,13 @@ export const entities: Entity[] = [
     reviews: [{ label: "Periodic CDD review", due: "2026-11-18" }],
     actions: [{ title: "Confirm strike-off or reactivation", owner: "T. Ozanne", due: "2026-11-10", priority: "Medium" }],
     documents: [{ name: "Certificate of Incorporation", kind: "Certificate", date: "2017-06-12" }],
+    fees: {
+      basis: "Fixed",
+      agreement: "Dormant company rate",
+      2024: { Q1: "£750", Q1_wip: "£600", Q2: "£750", Q2_wip: "£700", Q3: "£750", Q3_wip: "£650", Q4: "£750", Q4_wip: "£800" },
+      2025: { Q1: "£800", Q1_wip: "£700", Q2: "£800", Q2_wip: "£750", Q3: "£800", Q3_wip: "£850", Q4: "£800", Q4_wip: "£700" },
+      2026: { Q1: "£850", Q1_wip: "£800", Q2: "£850", Q2_wip: "£900", Q3: "—", Q4: "—" },
+    },
   },
 ];
 

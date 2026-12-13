@@ -506,6 +506,14 @@ function FeesSection({ entity }: { entity: Entity }) {
         Basis: {basis} · Fee agreement: {agreement ? <span className="text-foreground">{agreement}</span> : "Not linked"}
         {recoverability !== null && <> · Recoverability: <span className="text-foreground">{recoverability}%</span></>}
       </p>
+      {recoverability !== null && (
+        <div className="mb-4">
+          <div className="mb-1 flex justify-between text-xs text-muted-foreground"><span>Recoverability</span><span>{recoverability}%</span></div>
+          <div className="h-2 overflow-hidden rounded-full bg-muted">
+            <div className="h-full bg-brass" style={{ width: `${Math.min(recoverability, 100)}%` }} />
+          </div>
+        </div>
+      )}
       <div className="space-y-4">
         {years.map((year) => (
           <div key={year}>
