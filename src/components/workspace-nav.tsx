@@ -10,7 +10,7 @@ export function WorkspaceNav({ active = "Search", onNewRecord }: { active?: stri
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const pending = workspace.changes.filter((change) => change.status === "pending").length;
-  const links = ["Search", "Dashboard", "My Time", "Documents", "CDD", "Ledger", "Approvals"];
+  const links = ["Search", "Dashboard", "My Time", "Screening", "Documents", "CDD", "Ledger", "Approvals"];
 
   const signOut = async () => {
     await queryClient.cancelQueries();
@@ -30,6 +30,8 @@ export function WorkspaceNav({ active = "Search", onNewRecord }: { active?: stri
           <Link key={label} to="/documents" search={{ q: "", cat: "", tag: "" }} className={active === label ? "text-brass" : "text-ink-foreground/70 hover:text-brass"}>{label}</Link>
         ) : label === "My Time" ? (
           <Link key={label} to="/time" className={active === label ? "text-brass" : "text-ink-foreground/70 hover:text-brass"}>{label}</Link>
+        ) : label === "Screening" ? (
+          <Link key={label} to="/screening" className={active === label ? "text-brass" : "text-ink-foreground/70 hover:text-brass"}>{label}</Link>
         ) : label === "CDD" ? (
           <Link key={label} to="/cdd" search={{ view: "all", q: "" }} className={active === label ? "text-brass" : "text-ink-foreground/70 hover:text-brass"}>{label}</Link>
         ) : label === "Ledger" ? (

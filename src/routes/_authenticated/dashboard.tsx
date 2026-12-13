@@ -73,6 +73,10 @@ function Dashboard() {
         </div>
       </header>
       <main className="mx-auto grid max-w-7xl gap-5 px-5 py-5 md:grid-cols-2 xl:grid-cols-3">
+        <div className="md:col-span-2 xl:col-span-3 rounded-lg border border-border bg-card p-4">
+          <p className="text-sm">Showing work relevant to <span className="font-medium">{workspace.currentUser.name}</span> ({workspace.currentUser.role}).</p>
+          <p className="text-xs text-muted-foreground">Entities and actions are filtered to those you are responsible for.</p>
+        </div>
         <div className="md:col-span-2 xl:col-span-3">
           <Panel title="Compliance alerts" count={alerts.length} tone="text-risk-high">
             {alerts.map((a) => (

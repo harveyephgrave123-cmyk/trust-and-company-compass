@@ -116,6 +116,7 @@ function Landing({ q, onQuery, onClear, onEmptySearch, onNewRecord }: SearchProp
         <nav className="mt-3 flex flex-wrap justify-center gap-x-6 gap-y-2 text-xs text-muted-foreground">
           <Link to="/dashboard" className="transition-colors hover:text-foreground">Dashboard</Link>
           <Link to="/time" className="transition-colors hover:text-foreground">My Time</Link>
+          <Link to="/screening" className="transition-colors hover:text-foreground">Screening</Link>
           <Link to="/documents" search={{ q: "", cat: "", tag: "" }} className="transition-colors hover:text-foreground">Documents</Link>
           <Link to="/cdd" search={{ view: "all", q: "" }} className="transition-colors hover:text-foreground">CDD</Link>
           <Link to="/ledger" search={{ q: "", entity: "" }} className="transition-colors hover:text-foreground">Ledger</Link>
@@ -472,9 +473,11 @@ function KeyDocuments({ entity }: { entity: Entity }) {
     Partnership: ["Partnership Agreement", "Register of Partners"],
   };
   const needed = standards[entity.type] ?? [];
+  const [received, setReceived] = useState<string[]>([]);
   const docs = needed.map((name) => {
     const match = entity.documents.find((d) => d.name.toLowerCase().includes(name.toLowerCase().split(" ")[0]) || name.toLowerCase().includes(d.name.toLowerCase().split(" ")[0]));
-    return { name, date: match?.date, present: !!match };
+    const onFile = !!match || received.includes(name);
+    return { name, date: match?.date, onFile };
   });
   if (!docs.length) return null;
   return (
@@ -483,8 +486,12 @@ function KeyDocuments({ entity }: { entity: Entity }) {
       <ul className="grid gap-2 sm:grid-cols-2">
         {docs.map((doc) => (
           <li key={doc.name} className="flex items-center justify-between rounded-md border border-border bg-card px-3 py-2 text-sm">
-            <span className={doc.present ? "text-foreground" : "text-muted-foreground"}>{doc.name}</span>
-            <span className="text-xs text-muted-foreground">{doc.present && doc.date ? fmt(doc.date) : "Not on file"}</span>
+            <span className={doc.onFile ? "text-foreground" : "text-muted-foreground"}>{doc.name}</span>
+            <span className="flex items-center gap-2">
+              <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${doc.onFile ? "bg-risk-low/15 text-risk-low" : "bg-risk-med/15 text-risk-med"}`}>{doc.onFile ? "On file" : "Missing"}</span>
+              {!doc.onFile && <button type="button" onClick={() => setReceived((prev) => [...prev, doc.name])} className="text-[10px] text-brass hover:underline">Mark received</button>}
+              {doc.onFile && doc.date && <span className="text-xs text-muted-foreground">{fmt(doc.date)}</span>}
+            </span>
           </li>
         ))}
       </ul>
@@ -671,6 +678,7 @@ function FeesSection({ entity }: { entity: Entity }) {
         )}
         {overallPct !== null && <> · Overall recoverability: <span className="text-foreground">{overallPct}%</span></>}
       </p>
+      <p className="mb-4 text-xs text-muted-foreground">Submitted and approved time from My Time appears here as WIP for review before billing.</p>
       {viewAgreement && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={() => setViewAgreement(false)}>
           <div className="w-full max-w-md rounded-lg border border-border bg-card p-5 shadow-lg" onClick={(e) => e.stopPropagation()}>
@@ -808,8 +816,20 @@ function TrustSummary({ e, open, onCompliance }: { e: Entity; open: (id: string)
   return (
     <article className="mx-auto w-full max-w-4xl text-foreground">
       <header className="border-b border-border pt-3 pb-6">
-        <h2 className="break-words font-display text-3xl sm:text-4xl">{e.name}</h2>
-        <p className="mt-1 text-sm text-muted-foreground">{e.ref}</p>
+        <div className="flex items-start justify-between">
+          <div>
+            <h2 className="break-words font-display text-3xl sm:text-4xl">{e.name}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">{e.ref}</p>
+          </div>
+          <Button size="sm" variant="outline" onClick={() => {
+            const text = `${e.name}\n${e.ref}\n${e.type} · ${e.jurisdiction}\nStatus: ${e.status}\nRisk: ${e.risk}\nAdministrator: ${e.administrator}\n\nKey parties:\n${parties.flatMap(p => p.list.map(x => `${p.title}: ${x.name}`)).join("\n")}\n\nOpen actions:\n${e.actions.map(a => `${a.title} · ${a.priority} · due ${fmt(a.due)}`).join("\n") || "None"}\n`;
+            const blob = new Blob([text], { type: "text/plain" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url; a.download = `${e.name}-snapshot.txt`; a.click();
+            URL.revokeObjectURL(url);
+          }}>Download snapshot</Button>
+        </div>
         <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
           <div><dt className="mb-1.5 text-xs text-muted-foreground">Risk Rating</dt><dd><span className={`rounded px-2 py-1 text-sm font-medium ${riskClass[e.risk]}`}>{e.risk}</span></dd></div>
           <div><dt className="mb-1.5 text-xs text-muted-foreground">Status</dt><dd className="text-sm font-medium">{e.status}</dd></div>
