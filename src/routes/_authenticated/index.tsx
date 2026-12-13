@@ -527,7 +527,7 @@ function FeesSection({ entity }: { entity: Entity }) {
                 <h4 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{year}</h4>
                 {stats?.pct != null && <span className="text-xs text-muted-foreground">Recoverability {stats.pct}%</span>}
               </div>
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-3">
                 <div>
                   <p className="mb-1 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Charged</p>
                   <div className="grid grid-cols-4 gap-2 text-sm">
@@ -540,19 +540,19 @@ function FeesSection({ entity }: { entity: Entity }) {
                         <div key={q} className="rounded border border-border bg-card px-2 py-1.5 text-center">
                           <p className="text-[10px] text-muted-foreground">{q}</p>
                           <p className={amount ? "font-medium" : "text-muted-foreground"}>{amount || "—"}</p>
-                          {qPct != null && <p className="text-[10px] text-brass">{qPct}%</p>}
+                          {qPct != null && <p className="mt-0.5 text-[11px] font-semibold text-brass">{qPct}%</p>}
                         </div>
                       );
                     })}
                   </div>
                 </div>
-                <div>
+                <div className="rounded-md border border-dashed border-border bg-muted/30 p-3">
                   <p className="mb-1 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">WIP</p>
                   <div className="grid grid-cols-4 gap-2 text-sm">
                     {quarters.map((q) => {
                       const amount = feeData[year]?.[q + "_wip"];
                       return (
-                        <div key={q} className="rounded border border-border bg-card px-2 py-1.5 text-center">
+                        <div key={q} className="rounded border border-border bg-background px-2 py-1.5 text-center">
                           <p className="text-[10px] text-muted-foreground">{q}</p>
                           <p className={amount ? "font-medium" : "text-muted-foreground"}>{amount || "—"}</p>
                         </div>
