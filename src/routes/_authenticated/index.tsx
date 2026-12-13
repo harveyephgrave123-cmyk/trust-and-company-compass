@@ -388,12 +388,42 @@ function ComplianceTab({ id, name, kind }: { id: string; name: string; kind: str
     ["Compliance officer", c.officer],
     ["Review frequency", frequencyLabel(c.frequencyMonths)],
   ];
+  const downloadProfile = () => {
+    const text = [
+      `Risk profile — ${name}`,
+      `Type: ${kind}`,
+      `Risk rating: ${c.riskRating}`,
+      `Risk score: ${c.riskScore} / 100`,
+      `Client classification: ${c.classification}`,
+      `PEP status: ${c.pep}`,
+      `Sanctions: ${c.sanctions}`,
+      `Source of wealth: ${c.sourceOfWealth}`,
+      `Source of funds: ${c.sourceOfFunds}`,
+      `Last review: ${fmt(c.lastReview)}`,
+      `Next review: ${fmt(next)}`,
+      `Compliance officer: ${c.officer}`,
+      `Review frequency: ${frequencyLabel(c.frequencyMonths)}`,
+    ].join("\n");
+    const blob = new Blob([text], { type: "text/plain" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${name}-risk-profile.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <article className="space-y-4">
       <div className="rounded-lg border border-border bg-card p-5">
-        <span className="rounded bg-brass/15 px-2 py-0.5 text-xs font-semibold text-brass">{kind}</span>
-        <h2 className="mt-2 font-display text-3xl text-foreground">{name}</h2>
-        <p className="mt-1 text-sm text-muted-foreground">Compliance profile</p>
+        <div className="flex items-start justify-between">
+          <div>
+            <span className="rounded bg-brass/15 px-2 py-0.5 text-xs font-semibold text-brass">{kind}</span>
+            <h2 className="mt-2 font-display text-3xl text-foreground">{name}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Compliance profile</p>
+          </div>
+          <Button size="sm" variant="outline" onClick={downloadProfile}>Download risk profile</Button>
+        </div>
       </div>
       <Card title="Compliance details">
         <dl className="divide-y divide-border">
