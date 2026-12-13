@@ -180,6 +180,7 @@ function TimePage() {
             </div>
           </div>
         )}
+        {adding && (
           <div className="mb-4 space-y-2 rounded-lg border border-border bg-card p-4">
             <select value={form.entityId} onChange={(e) => setForm({ ...form, entityId: e.target.value })} className="w-full rounded border border-border bg-background px-3 py-2 text-sm">
               <option value="">Select entity</option>
