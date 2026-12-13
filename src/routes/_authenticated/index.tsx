@@ -512,6 +512,18 @@ function FeesSection({ entity }: { entity: Entity }) {
   const specials = (feeData.special as { label: string; amount: string; date: string }[]) ?? [];
   const discounts = (feeData.discounts as { label: string; amount: string }[]) ?? [];
   const [selected, setSelected] = useState<{ year: number; q: string; kind: "Charged" | "WIP"; amount: string; pct?: number | null } | null>(null);
+  const [viewAgreement, setViewAgreement] = useState(false);
+
+  const downloadAgreement = () => {
+    const text = `Fee agreement — ${entity.name}\n${agreement || "No fee agreement on file"}\nBasis: ${basis}\n`;
+    const blob = new Blob([text], { type: "text/plain" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${entity.name}-fee-agreement.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   const num = (v: unknown) => {
     if (typeof v !== "string") return 0;
@@ -558,8 +570,29 @@ function FeesSection({ entity }: { entity: Entity }) {
       </div>
       <p className="mb-4 text-xs text-muted-foreground">
         Basis: {basis} · Fee agreement: {agreement ? <span className="text-foreground">{agreement}</span> : "Not linked"}
+        {agreement && (
+          <span className="ml-2 inline-flex gap-1">
+            <button type="button" onClick={() => setViewAgreement(true)} className="text-brass hover:underline">View</button>
+            <span>·</span>
+            <button type="button" onClick={downloadAgreement} className="text-brass hover:underline">Download</button>
+          </span>
+        )}
         {overallPct !== null && <> · Overall recoverability: <span className="text-foreground">{overallPct}%</span></>}
       </p>
+      {viewAgreement && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={() => setViewAgreement(false)}>
+          <div className="w-full max-w-md rounded-lg border border-border bg-card p-5 shadow-lg" onClick={(e) => e.stopPropagation()}>
+            <h3 className="font-display text-xl">Fee agreement</h3>
+            <p className="mt-1 text-sm text-muted-foreground">{entity.name}</p>
+            <p className="mt-4 text-sm">{agreement}</p>
+            <p className="mt-2 text-xs text-muted-foreground">Basis: {basis}</p>
+            <div className="mt-5 flex gap-2">
+              <Button size="sm" onClick={downloadAgreement}>Download</Button>
+              <Button size="sm" variant="ghost" className="ml-auto" onClick={() => setViewAgreement(false)}>Close</Button>
+            </div>
+          </div>
+        </div>
+      )}
       {overallPct !== null && (
         <div className="mb-5">
           <div className="mb-1 flex justify-between text-xs text-muted-foreground"><span>Recoverability</span><span>{overallPct}%</span></div>
