@@ -480,15 +480,31 @@ function FeesSection({ entity }: { entity: Entity }) {
   const basis = feeData.basis ?? "Not set";
   const agreement = feeData.agreement;
   const specials = (feeData.special as { label: string; amount: string; date: string }[]) ?? [];
+  const discounts = (feeData.discounts as { label: string; amount: string }[]) ?? [];
+  const [view, setView] = useState<"charged" | "wip">("charged");
+
+  const recoverability = (() => {
+    let wip = 0, charged = 0;
+    years.forEach((y) => quarters.forEach((q) => {
+      wip += Number(feeData[y]?.[q + "_wip"] ?? 0);
+      charged += Number(feeData[y]?.[q] ?? 0);
+    }));
+    return wip ? Math.round((charged / wip) * 100) : null;
+  })();
 
   return (
     <section className="border-b border-border py-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-semibold">Fees</h3>
-        <span className="rounded bg-brass/15 px-2 py-0.5 text-xs font-semibold text-brass">{basis}</span>
+        <div className="flex items-center gap-2">
+          <span className="rounded bg-brass/15 px-2 py-0.5 text-xs font-semibold text-brass">{basis}</span>
+          <Button size="sm" variant={view === "charged" ? "secondary" : "ghost"} onClick={() => setView("charged")}>Charged</Button>
+          <Button size="sm" variant={view === "wip" ? "secondary" : "ghost"} onClick={() => setView("wip")}>WIP</Button>
+        </div>
       </div>
       <p className="mb-4 text-xs text-muted-foreground">
         Basis: {basis} · Fee agreement: {agreement ? <span className="text-foreground">{agreement}</span> : "Not linked"}
+        {recoverability !== null && <> · Recoverability: <span className="text-foreground">{recoverability}%</span></>}
       </p>
       <div className="space-y-4">
         {years.map((year) => (
@@ -496,7 +512,7 @@ function FeesSection({ entity }: { entity: Entity }) {
             <h4 className="mb-1 text-xs font-semibold uppercase tracking-widest text-muted-foreground">{year}</h4>
             <div className="grid grid-cols-4 gap-2 text-sm">
               {quarters.map((q) => {
-                const amount = feeData[year]?.[q];
+                const amount = view === "wip" ? feeData[year]?.[q + "_wip"] : feeData[year]?.[q];
                 return (
                   <div key={q} className="rounded border border-border bg-card px-2 py-1.5 text-center">
                     <p className="text-[10px] text-muted-foreground">{q}</p>
@@ -521,7 +537,20 @@ function FeesSection({ entity }: { entity: Entity }) {
           </ul>
         </div>
       )}
-      {!specials.length && <p className="mt-3 text-xs text-muted-foreground">No special fees raised</p>}
+      {discounts.length > 0 && (
+        <div className="mt-4">
+          <h4 className="mb-1 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Discounts applied</h4>
+          <ul className="divide-y divide-border">
+            {discounts.map((d) => (
+              <li key={d.label} className="flex justify-between py-1.5 text-sm">
+                <span>{d.label}</span>
+                <span className="text-risk-low">-{d.amount}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {!specials.length && !discounts.length && <p className="mt-3 text-xs text-muted-foreground">No special fees or discounts</p>}
     </section>
   );
 }
