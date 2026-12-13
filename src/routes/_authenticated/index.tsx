@@ -481,57 +481,120 @@ function FeesSection({ entity }: { entity: Entity }) {
   const agreement = feeData.agreement;
   const specials = (feeData.special as { label: string; amount: string; date: string }[]) ?? [];
   const discounts = (feeData.discounts as { label: string; amount: string }[]) ?? [];
-  const [view, setView] = useState<"charged" | "wip">("charged");
 
-  const recoverability = (() => {
+  const num = (v: unknown) => {
+    if (typeof v !== "string") return 0;
+    const n = Number(v.replace(/[^0-9.]/g, ""));
+    return Number.isFinite(n) ? n : 0;
+  };
+
+  const yearStats = years.map((year) => {
     let wip = 0, charged = 0;
-    years.forEach((y) => quarters.forEach((q) => {
-      wip += Number(feeData[y]?.[q + "_wip"] ?? 0);
-      charged += Number(feeData[y]?.[q] ?? 0);
-    }));
-    return wip ? Math.round((charged / wip) * 100) : null;
-  })();
+    quarters.forEach((q) => {
+      charged += num(feeData[year]?.[q]);
+      wip += num(feeData[year]?.[q + "_wip"]);
+    });
+    return { year, charged, wip, pct: wip ? Math.round((charged / wip) * 100) : null };
+  });
+  const totalWip = yearStats.reduce((s, y) => s + y.wip, 0);
+  const totalCharged = yearStats.reduce((s, y) => s + y.charged, 0);
+  const overallPct = totalWip ? Math.round((totalCharged / totalWip) * 100) : null;
 
   return (
     <section className="border-b border-border py-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-semibold">Fees</h3>
-        <div className="flex items-center gap-2">
-          <span className="rounded bg-brass/15 px-2 py-0.5 text-xs font-semibold text-brass">{basis}</span>
-          <Button size="sm" variant={view === "charged" ? "secondary" : "ghost"} onClick={() => setView("charged")}>Charged</Button>
-          <Button size="sm" variant={view === "wip" ? "secondary" : "ghost"} onClick={() => setView("wip")}>WIP</Button>
-        </div>
+        <span className="rounded bg-brass/15 px-2 py-0.5 text-xs font-semibold text-brass">{basis}</span>
       </div>
       <p className="mb-4 text-xs text-muted-foreground">
         Basis: {basis} · Fee agreement: {agreement ? <span className="text-foreground">{agreement}</span> : "Not linked"}
-        {recoverability !== null && <> · Recoverability: <span className="text-foreground">{recoverability}%</span></>}
+        {overallPct !== null && <> · Overall recoverability: <span className="text-foreground">{overallPct}%</span></>}
       </p>
-      {recoverability !== null && (
-        <div className="mb-4">
-          <div className="mb-1 flex justify-between text-xs text-muted-foreground"><span>Recoverability</span><span>{recoverability}%</span></div>
+      {overallPct !== null && (
+        <div className="mb-5">
+          <div className="mb-1 flex justify-between text-xs text-muted-foreground"><span>Recoverability</span><span>{overallPct}%</span></div>
           <div className="h-2 overflow-hidden rounded-full bg-muted">
-            <div className="h-full bg-brass" style={{ width: `${Math.min(recoverability, 100)}%` }} />
+            <div className="h-full bg-brass" style={{ width: `${Math.min(overallPct, 100)}%` }} />
           </div>
         </div>
       )}
-      <div className="space-y-4">
-        {years.map((year) => (
-          <div key={year}>
-            <h4 className="mb-1 text-xs font-semibold uppercase tracking-widest text-muted-foreground">{year}</h4>
-            <div className="grid grid-cols-4 gap-2 text-sm">
-              {quarters.map((q) => {
-                const amount = view === "wip" ? feeData[year]?.[q + "_wip"] : feeData[year]?.[q];
-                return (
-                  <div key={q} className="rounded border border-border bg-card px-2 py-1.5 text-center">
-                    <p className="text-[10px] text-muted-foreground">{q}</p>
-                    <p className={amount ? "font-medium" : "text-muted-foreground"}>{amount || "—"}</p>
+      <div className="space-y-6">
+        {years.map((year) => {
+          const stats = yearStats.find((y) => y.year === year);
+          return (
+            <div key={year}>
+              <div className="mb-2 flex items-baseline justify-between">
+                <h4 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{year}</h4>
+                {stats?.pct != null && <span className="text-xs text-muted-foreground">Recoverability {stats.pct}%</span>}
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <p className="mb-1 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">Charged</p>
+                  <div className="grid grid-cols-4 gap-2 text-sm">
+                    {quarters.map((q) => {
+                      const amount = feeData[year]?.[q];
+                      const wipAmt = num(feeData[year]?.[q + "_wip"]);
+                      const chAmt = num(amount);
+                      const qPct = wipAmt ? Math.round((chAmt / wipAmt) * 100) : null;
+                      return (
+                        <div key={q} className="rounded border border-border bg-card px-2 py-1.5 text-center">
+                          <p className="text-[10px] text-muted-foreground">{q}</p>
+                          <p className={amount ? "font-medium" : "text-muted-foreground"}>{amount || "—"}</p>
+                          {qPct != null && <p className="text-[10px] text-brass">{qPct}%</p>}
+                        </div>
+                      );
+                    })}
                   </div>
-                );
-              })}
+                </div>
+                <div>
+                  <p className="mb-1 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">WIP</p>
+                  <div className="grid grid-cols-4 gap-2 text-sm">
+                    {quarters.map((q) => {
+                      const amount = feeData[year]?.[q + "_wip"];
+                      return (
+                        <div key={q} className="rounded border border-border bg-card px-2 py-1.5 text-center">
+                          <p className="text-[10px] text-muted-foreground">{q}</p>
+                          <p className={amount ? "font-medium" : "text-muted-foreground"}>{amount || "—"}</p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
+      {specials.length > 0 && (
+        <div className="mt-4">
+          <h4 className="mb-1 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Special fees</h4>
+          <ul className="divide-y divide-border">
+            {specials.map((s) => (
+              <li key={s.label} className="flex justify-between py-1.5 text-sm">
+                <span>{s.label}</span>
+                <span>{s.amount} · {fmt(s.date)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {discounts.length > 0 && (
+        <div className="mt-4">
+          <h4 className="mb-1 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Discounts applied</h4>
+          <ul className="divide-y divide-border">
+            {discounts.map((d) => (
+              <li key={d.label} className="flex justify-between py-1.5 text-sm">
+                <span>{d.label}</span>
+                <span className="text-risk-low">-{d.amount}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {!specials.length && !discounts.length && <p className="mt-3 text-xs text-muted-foreground">No special fees or discounts</p>}
+    </section>
+  );
+}
       {specials.length > 0 && (
         <div className="mt-4">
           <h4 className="mb-1 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Special fees</h4>
